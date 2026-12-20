@@ -16,8 +16,7 @@ crate-type = ["cdylib", "rlib"]
 wasm-bindgen = "0.2"
 
 [dependencies.cabriolet]
-git = "https://github.com/omnizip/omnizip-rs"
-rev = "3692c5ec6d8c4ab9e50d156e1f5705cc2d5aa938"
+version = "0.21.135"
 
 [lints]
 workspace = true
