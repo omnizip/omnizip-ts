@@ -13,6 +13,27 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Prefer a rustup toolchain that has the wasm32-unknown-unknown target.
+# A system/Homebrew rustc may be first on PATH and cannot install rustup
+# targets; wasm-pack shells out to `cargo`/`rustc` from PATH, so put the
+# matching rustup toolchain bin directory first when one is available.
+if [ -x "${HOME}/.cargo/bin/rustup" ]; then
+  RUSTUP="${HOME}/.cargo/bin/rustup"
+  for tc in $("$RUSTUP" toolchain list 2>/dev/null | awk '{print $1}'); do
+    if "$RUSTUP" target list --installed --toolchain "$tc" 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+      tcbin="$(dirname "$("$RUSTUP" which --toolchain "$tc" cargo)")"
+      export RUSTUP_TOOLCHAIN="$tc"
+      export PATH="$tcbin:${HOME}/.cargo/bin:$PATH"
+      break
+    fi
+  done
+fi
+
+if ! command -v wasm-pack >/dev/null 2>&1; then
+  echo "error: wasm-pack not found; install with: cargo install wasm-pack" >&2
+  exit 1
+fi
+
 rm -rf pkg
 mkdir -p pkg/cabriolet pkg/excavate
 
