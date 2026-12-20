@@ -1,0 +1,59 @@
+name: npm
+
+# Builds the wasm-bindgen package and publishes `omnizip` to npm via OIDC
+# trusted publishing (`id-token: write`; no token — Node 24 bundles npm
+# with OIDC support). Owner-gated via workflow_dispatch. Build logic lives
+# in scripts/build-npm-package.sh, which is also the local bootstrap
+# command for the first publish.
+#
+# Note: npm trusted publishing can only be configured once the package
+# exists — bootstrap the first version locally (see
+# scripts/build-npm-package.sh), then register the trusted publisher
+# (`npm trust github omnizip --repo omnizip/omnizip-ts --file npm.yml
+# --allow-publish`).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Build and publish omnizip to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Generated npm payload lives OUTSIDE the crate dir so it can never
+      # leak into a `cargo publish` tarball; /pkg/ is gitignored.
+      - name: Build npm package
+        run: bash scripts/build-npm-package.sh
+
+      - name: Smoke test (Node)
+        run: node tests/smoke.mjs
+
+      - name: Publish to npm
+        run: cd pkg && npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: "" # explicit: trusted publishing only, no token

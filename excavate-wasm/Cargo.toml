@@ -1,0 +1,23 @@
+[package]
+name = "excavate-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+description = "wasm-bindgen binding: nested-archive extraction for JS/TS"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+
+[dependencies.excavate-rs]
+git = "https://github.com/omnizip/omnizip-rs"
+rev = "3692c5ec6d8c4ab9e50d156e1f5705cc2d5aa938"
+
+[lints]
+workspace = true
