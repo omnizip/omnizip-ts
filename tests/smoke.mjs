@@ -2,50 +2,38 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
-  initSync as initCabriolet,
-  Cabinet,
-  Chm,
-  Lit,
-  Hlp,
-  InstallShieldHeader,
-  detect as detectCabriolet,
-  kwaj_extract,
-  kwaj_compression,
-  szdd_extract,
-  szdd_format,
-  oab_decompress_full,
-} from "../pkg/cabriolet/cabriolet_wasm.js";
-import {
-  initSync as initExcavate,
-  detect as detectExcavate,
-  extract,
-  extract_recursive,
-} from "../pkg/excavate/excavate_wasm.js";
-import {
-  initSync as initCore,
+  initSync,
   Archive,
   compress,
   decompress,
   detect_format,
   create_archive,
   list_codecs,
-} from "../pkg/core/omnizip_core_wasm.js";
+  Cabinet,
+  Chm,
+  Lit,
+  Hlp,
+  InstallShieldHeader,
+  detect_microsoft,
+  kwaj_extract,
+  kwaj_compression,
+  szdd_extract,
+  szdd_format,
+  oab_decompress_full,
+  detect_archive,
+  extract,
+  extract_recursive,
+} from "../pkg/omnizip_wasm.js";
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
 
-initCabriolet({
-  module: readFileSync(new URL("../pkg/cabriolet/cabriolet_wasm_bg.wasm", import.meta.url)),
-});
-initExcavate({
-  module: readFileSync(new URL("../pkg/excavate/excavate_wasm_bg.wasm", import.meta.url)),
-});
-initCore({
-  module: readFileSync(new URL("../pkg/core/omnizip_core_wasm_bg.wasm", import.meta.url)),
+initSync({
+  module: readFileSync(new URL("../pkg/omnizip_wasm_bg.wasm", import.meta.url)),
 });
 
-// cabriolet: CAB
+// microsoft: CAB
 const cabData = fixture("simple_none.cab");
-assert.equal(detectCabriolet(cabData), "cab");
+assert.equal(detect_microsoft(cabData), "cab");
 const cab = new Cabinet(cabData);
 const files = cab.files();
 assert.ok(files.length > 0);
@@ -54,14 +42,14 @@ assert.ok(content.length > 0);
 assert.deepEqual(cab.extract_by_name(files[0].name), content);
 assert.equal(Cabinet.search(cabData).length, 1);
 
-// cabriolet: CHM
+// microsoft: CHM
 const chmData = fixture("bindings/imlib2.chm");
-assert.equal(detectCabriolet(chmData), "chm");
+assert.equal(detect_microsoft(chmData), "chm");
 const chm = new Chm(chmData);
 assert.ok(chm.files().length > 0);
 assert.ok(chm.extract("index.html") !== undefined);
 
-// cabriolet: LIT + HLP + small formats + InstallShield header
+// microsoft: LIT + HLP + small formats + InstallShield header
 const lit = new Lit(fixture("lit_lzx.lit"));
 assert.deepEqual(Buffer.from(lit.extract("/data/readme.txt")), Buffer.from("plain section-0 readme\n"));
 const hlp = new Hlp(fixture("bindings/se.hlp"));
@@ -86,9 +74,9 @@ const isHeader = new InstallShieldHeader(fixture("installshield/v5_basic/data1.h
 assert.equal(isHeader.major_version(), 5);
 assert.equal(isHeader.directories().length, 1);
 
-// excavate
+// nested
 const zipData = fixture("hello.zip");
-assert.equal(detectExcavate(zipData), "zip");
+assert.equal(detect_archive(zipData), "zip");
 const expected = [
   ["hello.txt", "hello\n"],
   ["dir/nested.txt", "nested\n"],
@@ -102,7 +90,7 @@ for (const [fn, label] of [
 }
 assert.throws(() => extract(new TextEncoder().encode("not an archive"), "plain.txt"));
 
-// core: codecs
+// codecs
 const payload = new Uint8Array(8192).map((_, i) => (i * 31) & 0xff);
 for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"]) {
   const compressed = compress(payload, codec, undefined);
@@ -111,7 +99,7 @@ for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"])
 }
 assert.ok(list_codecs().includes("zstd"));
 
-// core: archives
+// archives
 const archiveBytes = create_archive(
   {
     "hello.txt": new Uint8Array(Buffer.from("hello\n")),
@@ -132,4 +120,4 @@ assert.deepEqual(extracted, [
   ["hello.txt", "68656c6c6f0a"],
 ]);
 
-console.log("node smoke ok: omnizip/core + omnizip/cabriolet + omnizip/excavate");
+console.log("node smoke ok: omnizip (codecs + archives + microsoft + nested)");

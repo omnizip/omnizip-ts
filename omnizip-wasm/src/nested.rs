@@ -1,19 +1,19 @@
-//! wasm-bindgen binding: the excavate single-level extraction for
-//! JS/TS.
+//! wasm-bindgen binding: single-level and recursive nested-archive
+//! extraction for JS/TS.
 //!
 //! ```js
-//! import init, { detect, extract } from "omnizip/excavate";
+//! import init, { detect_archive, extract } from "omnizip";
 //! await init();
 //! const files = extract(bytes, "hello.zip"); // [[path, Uint8Array], ...]
 //! ```
 
-use excavate::walker::{extract_once, extract_recursive as extract_recursive_files};
+use omnizip::nested::walker::{extract_once, extract_recursive as extract_recursive_files};
 use wasm_bindgen::prelude::*;
 
 /// The archive format of `data` (e.g. `"zip"`), or `undefined`.
 #[wasm_bindgen]
-pub fn detect(data: &[u8]) -> Option<&'static str> {
-    excavate::detect_bytes(data)
+pub fn detect_archive(data: &[u8]) -> Option<&'static str> {
+    omnizip::nested::detect_bytes(data)
 }
 
 /// One extracted file: the `/`-separated path and its decoded bytes.
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn detects_and_extracts_once() {
-        assert_eq!(detect(HELLO), Some("zip"));
+        assert_eq!(detect_archive(HELLO), Some("zip"));
         let files = extract(HELLO, "hello.zip").expect("extract");
         let pairs: Vec<(String, Vec<u8>)> = files
             .into_iter()

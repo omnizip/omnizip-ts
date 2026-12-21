@@ -1,10 +1,11 @@
 # omnizip-ts
 
-TypeScript/JavaScript (WebAssembly) package for [omnizip](https://github.com/omnizip/omnizip-rs):
-core codecs and archive containers (`omnizip/core`), Microsoft container
-formats (`omnizip/cabriolet`), and nested-archive extraction
-(`omnizip/excavate`). See [`npm/README.md`](npm/README.md) for the published
-package docs.
+TypeScript/JavaScript (WebAssembly) package for
+[omnizip](https://github.com/omnizip/omnizip-rs): the full engine — core
+codecs, archive containers, Microsoft formats, and nested-archive
+extraction — in a single WebAssembly module with a single entry point,
+`omnizip`. See [`npm/README.md`](npm/README.md) for the published package
+docs.
 
 ## Development
 

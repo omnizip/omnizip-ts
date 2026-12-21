@@ -1,21 +1,22 @@
-//! wasm-bindgen binding: the cabriolet readers for JS/TS.
+//! wasm-bindgen binding: the Microsoft format readers (CAB, CHM, HLP,
+//! LIT, KWAJ, SZDD, OAB, InstallShield) for JS/TS.
 //!
 //! ```js
-//! import init, { Cabinet, Chm, Lit, Hlp, InstallShieldHeader, detect } from "omnizip/cabriolet";
+//! import init, { Cabinet, Chm, Lit, Hlp, InstallShieldHeader, detect_microsoft } from "omnizip";
 //! await init();
 //! const cab = Cabinet.parse(bytes);
 //! for (const f of cab.files()) console.log(f.name, f.size);
 //! const content = cab.extract(0);
 //! ```
 
-use cabriolet::cab::structures::CompressionMethod;
-use cabriolet::chm::{Chm, ChmFile};
-use cabriolet::hlp::{Hlp, WinHelpVersion};
-use cabriolet::installshield::{self, InstallShieldCabinet};
-use cabriolet::lit::Lit;
-use cabriolet::szdd::SzddFormat;
-use cabriolet::Cabinet;
-use cabriolet::{kwaj, oab, szdd};
+use omnizip::microsoft::cab::structures::CompressionMethod;
+use omnizip::microsoft::chm::{Chm, ChmFile};
+use omnizip::microsoft::hlp::{Hlp, WinHelpVersion};
+use omnizip::microsoft::installshield::{self, InstallShieldCabinet};
+use omnizip::microsoft::lit::Lit;
+use omnizip::microsoft::szdd::SzddFormat;
+use omnizip::microsoft::Cabinet;
+use omnizip::microsoft::{kwaj, oab, szdd};
 use wasm_bindgen::prelude::*;
 
 fn js_error(err: impl std::fmt::Display) -> JsValue {
@@ -38,16 +39,16 @@ fn method_name(method: CompressionMethod) -> &'static str {
 
 /// Detect the archive format of `data` (e.g. `"cab"`), or `undefined`.
 #[wasm_bindgen]
-pub fn detect(data: &[u8]) -> Option<&'static str> {
-    cabriolet::detect_bytes(data).map(|format| match format {
-        cabriolet::Format::Cab => "cab",
-        cabriolet::Format::Chm => "chm",
-        cabriolet::Format::Hlp => "hlp",
-        cabriolet::Format::Kwaj => "kwaj",
-        cabriolet::Format::Szdd => "szdd",
-        cabriolet::Format::Lit => "lit",
-        cabriolet::Format::Oab => "oab",
-        cabriolet::Format::InstallShield => "install_shield",
+pub fn detect_microsoft(data: &[u8]) -> Option<&'static str> {
+    omnizip::microsoft::detect_bytes(data).map(|format| match format {
+        omnizip::microsoft::Format::Cab => "cab",
+        omnizip::microsoft::Format::Chm => "chm",
+        omnizip::microsoft::Format::Hlp => "hlp",
+        omnizip::microsoft::Format::Kwaj => "kwaj",
+        omnizip::microsoft::Format::Szdd => "szdd",
+        omnizip::microsoft::Format::Lit => "lit",
+        omnizip::microsoft::Format::Oab => "oab",
+        omnizip::microsoft::Format::InstallShield => "install_shield",
     })
 }
 
