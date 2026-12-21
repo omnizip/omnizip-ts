@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "omnizip-wasm"
-version = "0.21.137"
+version = "0.21.138"
 dependencies = [
  "js-sys",
  "omnizip",
