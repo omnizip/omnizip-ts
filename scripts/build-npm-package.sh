@@ -6,11 +6,9 @@
 # WebAssembly module. (The crate builds a trimmed feature set without
 # brotli; see omnizip-wasm/Cargo.toml.)
 #
-# Used by .github/workflows/npm.yml and for the one-time local bootstrap
-# publish (npm trusted publishing cannot create a package that does not
-# exist yet):
+# Used by .github/workflows/release.yml (npm trusted publishing) and for
+# local builds of the npm payload:
 #   bash scripts/build-npm-package.sh
-#   (cd pkg && npm publish --access public)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

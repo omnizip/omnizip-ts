@@ -17,8 +17,9 @@ bash scripts/build-npm-package.sh   # builds ./pkg (the npm payload)
 node tests/smoke.mjs
 ```
 
-`bash scripts/build-npm-package.sh` is also the local bootstrap command for
-the first npm publish (`cd pkg && npm publish --access public`).
+`bash scripts/build-npm-package.sh` is also the local build command for the
+npm payload. Publishing goes through the `release.yml` workflow (npm OIDC
+trusted publishing): `gh workflow run release.yml --ref main`.
 
 ## License
 
