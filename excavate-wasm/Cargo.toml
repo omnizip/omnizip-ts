@@ -16,7 +16,7 @@ crate-type = ["cdylib", "rlib"]
 wasm-bindgen = "0.2"
 
 [dependencies.excavate-rs]
-version = "0.21.135"
+version = "0.21.136"
 
 [lints]
 workspace = true

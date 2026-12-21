@@ -35,14 +35,15 @@ if ! command -v wasm-pack >/dev/null 2>&1; then
 fi
 
 rm -rf pkg
-mkdir -p pkg/cabriolet pkg/excavate
+mkdir -p pkg/cabriolet pkg/excavate pkg/core
 
 wasm-pack build cabriolet-wasm --target web --out-dir ../pkg/cabriolet --release --no-pack
 wasm-pack build excavate-wasm --target web --out-dir ../pkg/excavate --release --no-pack
+wasm-pack build core-wasm --target web --out-dir ../pkg/core --release --no-pack
 
 # wasm-pack drops a `*`-rule .gitignore in each output dir; npm treats it
 # as an ignore list and would ship an empty package. Remove it.
-rm -f pkg/cabriolet/.gitignore pkg/excavate/.gitignore
+rm -f pkg/cabriolet/.gitignore pkg/excavate/.gitignore pkg/core/.gitignore
 
 cp npm/index.js npm/index.d.ts npm/README.md pkg/
 cp LICENSE-MIT LICENSE-APACHE pkg/
@@ -87,6 +88,10 @@ const pkg = {
       types: "./excavate/excavate_wasm.d.ts",
       default: "./excavate/excavate_wasm.js",
     },
+    "./core": {
+      types: "./core/omnizip_core_wasm.d.ts",
+      default: "./core/omnizip_core_wasm.js",
+    },
     "./package.json": "./package.json",
   },
   files: [
@@ -94,6 +99,7 @@ const pkg = {
     "index.d.ts",
     "cabriolet",
     "excavate",
+    "core",
     "README.md",
     "LICENSE-MIT",
     "LICENSE-APACHE",
