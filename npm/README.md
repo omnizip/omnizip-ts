@@ -1,28 +1,29 @@
 # omnizip (JavaScript / TypeScript)
 
 WebAssembly bindings for [omnizip](https://github.com/omnizip/omnizip-rs) —
-the core compression codecs and archive containers, Microsoft container
-formats, and nested-archive extraction, backed by the pure-Rust engine. No
-compile step at install: the package ships precompiled WebAssembly modules.
+compression codecs, archive containers, Microsoft container formats, and
+nested-archive extraction, backed by the pure-Rust engine. No compile step
+at install: the package ships a precompiled WebAssembly module.
 
-Three entry points:
+One package, one entry point: `omnizip`.
 
-- **`omnizip/core`** — the core omnizip engine:
-  - `compress(data, codec="zstd", level?)` / `decompress(data, codec="zstd", expectedSize?)`
-    for 22 codecs (zstd, xz/lzma, lzma-alone, lzip, bzip2, gzip,
-    zlib/libdeflate, deflate, deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8,
-    zpaq, glza, fsst, ricepp, blosc, flac)
-  - `Archive` from bytes: `.entries()`, `.names()`, `.read(index)`,
-    `.read_by_name(name)`, `.extract()` (in-memory `{path, content}`),
-    `.extract_safe()`
-  - `create_archive({ name: Uint8Array, ... }, format)` for zip, tar, 7z,
-    cpio, xar, iso, rpm, ole, tar.gz, tar.bz2, tar.xz
-  - `detect_format(data)`, `list_codecs()`, `list_formats()`
-- **`omnizip/cabriolet`** — Microsoft CAB (none / MSZIP / LZX / Quantum /
-  LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB, and
-  InstallShield cabinet headers.
-- **`omnizip/excavate`** — single-level and recursive nested-archive
-  extraction.
+- **Codecs** — `compress(data, codec="zstd", level?)` /
+  `decompress(data, codec="zstd", expectedSize?)` for 22 codecs (zstd,
+  xz/lzma, lzma-alone, lzip, bzip2, gzip, zlib/libdeflate, deflate,
+  deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8, zpaq, glza, fsst, ricepp,
+  blosc, flac)
+- **Archives** — `Archive` from bytes (`.entries()`, `.names()`,
+  `.read(index)`, `.read_by_name(name)`, `.extract()`, `.extract_safe()`),
+  `create_archive({ name: Uint8Array, ... }, format)` for zip, tar, 7z,
+  cpio, xar, iso, rpm, ole, tar.gz, tar.bz2, tar.xz, and
+  `detect_format(data)`, `list_codecs()`, `list_formats()`
+- **Microsoft formats** — `Cabinet`, `Chm`, `Lit`, `Hlp`,
+  `InstallShieldHeader`, `detect_microsoft(data)`, `kwaj_*`, `szdd_*`,
+  `oab_*` for CAB (none / MSZIP / LZX / Quantum / LZSS), CHM, HLP, LIT,
+  KWAJ, SZDD, OAB, and InstallShield cabinets
+- **Nested extraction** — `detect_archive(data)`, `extract(data, name)`,
+  `extract_recursive(data, name)` over zip/tar/gzip/xz/cpio/rpm/xar/OLE/
+  CAB/7z
 
 Legacy `@omnizip/cabriolet` and `@omnizip/excavate` packages are superseded
 by the unified `omnizip` package.
@@ -35,8 +36,6 @@ npm install omnizip
 
 ## Browser
 
-Core codecs + archives:
-
 ```js
 import init, {
   compress,
@@ -44,7 +43,10 @@ import init, {
   Archive,
   create_archive,
   detect_format,
-} from "omnizip/core";
+  Cabinet,
+  detect_microsoft,
+  extract_recursive,
+} from "omnizip";
 
 await init();
 const zst = compress(new TextEncoder().encode("hello"), "zstd", 3);
@@ -52,25 +54,13 @@ const plain = decompress(zst, "zstd");
 const zip = create_archive({ "a.txt": new Uint8Array([97, 10]) }, "zip");
 const arc = new Archive(zip);
 for (const f of arc.extract()) console.log(f.path, f.content);
-```
 
-Cabriolet:
-
-```js
-import init, { Cabinet, detect } from "omnizip/cabriolet";
-
-await init(); // fetches cabriolet_wasm_bg.wasm next to the module
-assert(detect(bytes) === "cab");
-const cab = new Cabinet(bytes);
+assert(detect_microsoft(cabBytes) === "cab");
+const cab = new Cabinet(cabBytes);
 for (const f of cab.files()) console.log(f.name, f.size);
 const content = cab.extract(0);
-```
 
-```js
-import init, { detect, extract } from "omnizip/excavate";
-
-await init();
-const files = extract(bytes, "hello.zip"); // WasmExtracted[]
+const files = extract_recursive(nestedBytes, "fonts.zip");
 for (const file of files) console.log(file.path, file.content);
 ```
 
@@ -80,31 +70,21 @@ Node's fetch does not serve package-relative paths, so read the wasm bytes
 and pass them to `initSync`:
 
 ```js
-import { initSync, Cabinet } from "omnizip/cabriolet";
+import { initSync, Cabinet, detect_microsoft, extract_recursive } from "omnizip";
 import { readFileSync } from "node:fs";
 
 initSync({
-  module: readFileSync("node_modules/omnizip/cabriolet/cabriolet_wasm_bg.wasm"),
+  module: readFileSync("node_modules/omnizip/omnizip_wasm_bg.wasm"),
 });
 const cab = new Cabinet(readFileSync("example.cab"));
 ```
 
-```js
-import { initSync, detect, extract } from "omnizip/excavate";
-import { readFileSync } from "node:fs";
-
-initSync({
-  module: readFileSync("node_modules/omnizip/excavate/excavate_wasm_bg.wasm"),
-});
-const files = extract(readFileSync("hello.zip"), "hello.zip");
-```
-
 ## API
 
-### `omnizip/cabriolet`
+### Microsoft formats
 
-- `detect(bytes)` — format name (`cab`, `chm`, `hlp`, `lit`, `kwaj`, `szdd`,
-  `oab`, `install_shield`) or `undefined`
+- `detect_microsoft(bytes)` — format name (`cab`, `chm`, `hlp`, `lit`,
+  `kwaj`, `szdd`, `oab`, `install_shield`) or `undefined`
 - `new Cabinet(bytes)`, `Cabinet.search(bytes)`, `folders()`, `files()`,
   `extract(index)`, `extract_by_name(name)`, `append(other)`, `prepend(other)`
 - `new Chm(bytes)`, `files()`, `system_files()`, `extract(name)`, `extract_all()`
@@ -116,15 +96,15 @@ const files = extract(readFileSync("hello.zip"), "hello.zip");
 - `kwaj_compression`, `kwaj_extract`, `szdd_format`, `szdd_extract`,
   `oab_decompress_full`, `oab_decompress_incremental`
 
-### `omnizip/excavate`
+### Nested extraction
 
-- `detect(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
+- `detect_archive(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
 - `extract(data, sourceName)` — extract one level; nested archives stay raw
   leaf files
 - `extract_recursive(data, sourceName)` — expand nested archives in place,
   under a path named after the archive
 
-The async bootstrap is each submodule's default export
+The async bootstrap is the module's default export
 (`__wbg_init(module_or_path?)`); `initSync({ module })` installs preloaded
 bytes or a `WebAssembly.Module` synchronously.
 
