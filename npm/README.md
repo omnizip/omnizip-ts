@@ -1,12 +1,23 @@
 # omnizip (JavaScript / TypeScript)
 
 WebAssembly bindings for [omnizip](https://github.com/omnizip/omnizip-rs) —
-Microsoft container formats and nested-archive extraction, backed by the
-pure-Rust engine. No compile step at install: the package ships
-precompiled WebAssembly modules.
+the core compression codecs and archive containers, Microsoft container
+formats, and nested-archive extraction, backed by the pure-Rust engine. No
+compile step at install: the package ships precompiled WebAssembly modules.
 
-Two entry points:
+Three entry points:
 
+- **`omnizip/core`** — the core omnizip engine:
+  - `compress(data, codec="zstd", level?)` / `decompress(data, codec="zstd", expectedSize?)`
+    for 22 codecs (zstd, xz/lzma, lzma-alone, lzip, bzip2, gzip,
+    zlib/libdeflate, deflate, deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8,
+    zpaq, glza, fsst, ricepp, blosc, flac)
+  - `Archive` from bytes: `.entries()`, `.names()`, `.read(index)`,
+    `.read_by_name(name)`, `.extract()` (in-memory `{path, content}`),
+    `.extract_safe()`
+  - `create_archive({ name: Uint8Array, ... }, format)` for zip, tar, 7z,
+    cpio, xar, iso, rpm, ole, tar.gz, tar.bz2, tar.xz
+  - `detect_format(data)`, `list_codecs()`, `list_formats()`
 - **`omnizip/cabriolet`** — Microsoft CAB (none / MSZIP / LZX / Quantum /
   LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB, and
   InstallShield cabinet headers.
@@ -23,6 +34,27 @@ npm install omnizip
 ```
 
 ## Browser
+
+Core codecs + archives:
+
+```js
+import init, {
+  compress,
+  decompress,
+  Archive,
+  create_archive,
+  detect_format,
+} from "omnizip/core";
+
+await init();
+const zst = compress(new TextEncoder().encode("hello"), "zstd", 3);
+const plain = decompress(zst, "zstd");
+const zip = create_archive({ "a.txt": new Uint8Array([97, 10]) }, "zip");
+const arc = new Archive(zip);
+for (const f of arc.extract()) console.log(f.path, f.content);
+```
+
+Cabriolet:
 
 ```js
 import init, { Cabinet, detect } from "omnizip/cabriolet";

@@ -21,6 +21,15 @@ import {
   extract,
   extract_recursive,
 } from "../pkg/excavate/excavate_wasm.js";
+import {
+  initSync as initCore,
+  Archive,
+  compress,
+  decompress,
+  detect_format,
+  create_archive,
+  list_codecs,
+} from "../pkg/core/omnizip_core_wasm.js";
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
 
@@ -29,6 +38,9 @@ initCabriolet({
 });
 initExcavate({
   module: readFileSync(new URL("../pkg/excavate/excavate_wasm_bg.wasm", import.meta.url)),
+});
+initCore({
+  module: readFileSync(new URL("../pkg/core/omnizip_core_wasm_bg.wasm", import.meta.url)),
 });
 
 // cabriolet: CAB
@@ -90,4 +102,34 @@ for (const [fn, label] of [
 }
 assert.throws(() => extract(new TextEncoder().encode("not an archive"), "plain.txt"));
 
-console.log("node smoke ok: omnizip/cabriolet + omnizip/excavate");
+// core: codecs
+const payload = new Uint8Array(8192).map((_, i) => (i * 31) & 0xff);
+for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"]) {
+  const compressed = compress(payload, codec, undefined);
+  assert.ok(compressed.length > 0, `${codec} compress empty`);
+  assert.deepEqual(Buffer.from(decompress(compressed, codec, undefined)), Buffer.from(payload), codec);
+}
+assert.ok(list_codecs().includes("zstd"));
+
+// core: archives
+const archiveBytes = create_archive(
+  {
+    "hello.txt": new Uint8Array(Buffer.from("hello\n")),
+    "dir/data.bin": new Uint8Array(Buffer.from([1, 2, 3, 4])),
+  },
+  "zip",
+);
+assert.equal(detect_format(archiveBytes), "zip");
+const archive = new Archive(archiveBytes, undefined);
+assert.deepEqual(archive.names().sort(), ["dir/data.bin", "hello.txt"]);
+assert.deepEqual(Buffer.from(archive.read_by_name("hello.txt")), Buffer.from("hello\n"));
+const extracted = archive
+  .extract()
+  .map((f) => [f.path, Buffer.from(f.content).toString("hex")])
+  .sort((a, b) => a[0].localeCompare(b[0]));
+assert.deepEqual(extracted, [
+  ["dir/data.bin", "01020304"],
+  ["hello.txt", "68656c6c6f0a"],
+]);
+
+console.log("node smoke ok: omnizip/core + omnizip/cabriolet + omnizip/excavate");
