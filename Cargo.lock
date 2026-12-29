@@ -199,9 +199,9 @@ dependencies = [
 
 [[package]]
 name = "omnizip"
-version = "0.21.152"
+version = "0.21.153"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "356424ea3b0ff1ae643d300b1b97304622a39da858ff437118ea556b6bff4c86"
+checksum = "7641bcedbac809742faae8f5cbba6ac10f5f5de430c625ab4f64c33c36f76f5c"
 dependencies = [
  "aes",
  "ctr",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "omnizip-wasm"
-version = "0.21.152"
+version = "0.21.153"
 dependencies = [
  "js-sys",
  "omnizip",
