@@ -92,7 +92,7 @@ assert.throws(() => extract(new TextEncoder().encode("not an archive"), "plain.t
 
 // codecs
 const payload = new Uint8Array(8192).map((_, i) => (i * 31) & 0xff);
-for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"]) {
+for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate", "ppmd7", "ppmd8"]) {
   const compressed = compress(payload, codec, undefined);
   assert.ok(compressed.length > 0, `${codec} compress empty`);
   assert.deepEqual(Buffer.from(decompress(compressed, codec, undefined)), Buffer.from(payload), codec);
