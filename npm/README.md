@@ -1,8 +1,8 @@
 # omnizip (JavaScript / TypeScript)
 
 WebAssembly bindings for [omnizip](https://github.com/omnizip/omnizip-rs) —
-compression codecs, archive containers, Microsoft container formats, and
-nested-archive extraction, backed by the pure-Rust engine. No compile step
+compression codecs, archive formats, and nested-archive extraction, backed
+by the pure-Rust engine. No compile step
 at install: the package ships a precompiled WebAssembly module.
 
 One package, one entry point: `omnizip`.
@@ -17,13 +17,13 @@ One package, one entry point: `omnizip`.
   `create_archive({ name: Uint8Array, ... }, format)` for zip, tar, 7z,
   cpio, xar, iso, rpm, ole, tar.gz, tar.bz2, tar.xz, and
   `detect_format(data)`, `list_codecs()`, `list_formats()`
-- **Microsoft formats** — `Cabinet`, `Chm`, `Lit`, `Hlp`,
-  `InstallShieldHeader`, `detect_microsoft(data)`, `kwaj_*`, `szdd_*`,
-  `oab_*` for CAB (none / MSZIP / LZX / Quantum / LZSS), CHM, HLP, LIT,
-  KWAJ, SZDD, OAB, and InstallShield cabinets
-- **Nested extraction** — `detect_archive(data)`, `extract(data, name)`,
-  `extract_recursive(data, name)` over zip/tar/gzip/xz/cpio/rpm/xar/OLE/
-  CAB/7z
+- **Archive formats** — `Cabinet`, `Chm`, `Lit`, `Hlp`,
+  `InstallShieldHeader`, `kwaj_*`, `szdd_*`, `oab_*` for CAB (none / MSZIP /
+  LZX / Quantum / LZSS), CHM, HLP, LIT, KWAJ, SZDD, OAB and InstallShield
+  cabinets, alongside the archive container classes and `detect_format(data)`
+- **Nested archive extraction** — `nested.detect(data)`,
+  `nested.extract(data, name)` and `nested.extractRecursive(data, name)` over
+  zip/tar/gzip/xz/cpio/rpm/xar/OLE/CAB/7z
 
 Legacy `@omnizip/cabriolet` and `@omnizip/excavate` packages are superseded
 by the unified `omnizip` package.
@@ -44,8 +44,7 @@ import init, {
   create_archive,
   detect_format,
   Cabinet,
-  detect_microsoft,
-  extract_recursive,
+  nested,
 } from "omnizip";
 
 await init();
@@ -55,12 +54,12 @@ const zip = create_archive({ "a.txt": new Uint8Array([97, 10]) }, "zip");
 const arc = new Archive(zip);
 for (const f of arc.extract()) console.log(f.path, f.content);
 
-assert(detect_microsoft(cabBytes) === "cab");
+assert(detect_format(cabBytes) === "cab");
 const cab = new Cabinet(cabBytes);
 for (const f of cab.files()) console.log(f.name, f.size);
 const content = cab.extract(0);
 
-const files = extract_recursive(nestedBytes, "fonts.zip");
+const files = nested.extractRecursive(nestedBytes, "fonts.zip");
 for (const file of files) console.log(file.path, file.content);
 ```
 
@@ -70,21 +69,24 @@ Node's fetch does not serve package-relative paths, so read the wasm bytes
 and pass them to `initSync`:
 
 ```js
-import { initSync, Cabinet, detect_microsoft, extract_recursive } from "omnizip";
+import { initSync, Cabinet, nested } from "omnizip";
 import { readFileSync } from "node:fs";
 
 initSync({
   module: readFileSync("node_modules/omnizip/omnizip_wasm_bg.wasm"),
 });
 const cab = new Cabinet(readFileSync("example.cab"));
+const files = nested.extractRecursive(readFileSync("nested.zip"), "nested.zip");
 ```
 
 ## API
 
-### Microsoft formats
+### Archive format classes and helpers
 
-- `detect_microsoft(bytes)` — format name (`cab`, `chm`, `hlp`, `lit`,
-  `kwaj`, `szdd`, `oab`, `install_shield`) or `undefined`
+`detect_format(bytes)` returns the format name (`cab`, `chm`, `hlp`, `lit`,
+`kwaj`, `szdd`, `oab`, `install_shield` and the container/codec names) or
+`undefined`.
+
 - `new Cabinet(bytes)`, `Cabinet.search(bytes)`, `folders()`, `files()`,
   `extract(index)`, `extract_by_name(name)`, `append(other)`, `prepend(other)`
 - `new Chm(bytes)`, `files()`, `system_files()`, `extract(name)`, `extract_all()`
@@ -96,13 +98,13 @@ const cab = new Cabinet(readFileSync("example.cab"));
 - `kwaj_compression`, `kwaj_extract`, `szdd_format`, `szdd_extract`,
   `oab_decompress_full`, `oab_decompress_incremental`
 
-### Nested extraction
+### Nested archive extraction
 
-- `detect_archive(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
-- `extract(data, sourceName)` — extract one level; nested archives stay raw
-  leaf files
-- `extract_recursive(data, sourceName)` — expand nested archives in place,
-  under a path named after the archive
+- `nested.detect(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
+- `nested.extract(data, sourceName)` — extract one level; nested archives stay
+  raw leaf files
+- `nested.extractRecursive(data, sourceName)` — expand nested archives in
+  place, under a path named after the archive
 
 The async bootstrap is the module's default export
 (`__wbg_init(module_or_path?)`); `initSync({ module })` installs preloaded

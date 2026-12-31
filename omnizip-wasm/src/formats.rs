@@ -1,22 +1,22 @@
-//! wasm-bindgen binding: the Microsoft format readers (CAB, CHM, HLP,
-//! LIT, KWAJ, SZDD, OAB, InstallShield) for JS/TS.
+//! wasm-bindgen bindings for the CAB, CHM, HLP, LIT, KWAJ, SZDD, OAB and
+//! InstallShield formats.
 //!
 //! ```js
-//! import init, { Cabinet, Chm, Lit, Hlp, InstallShieldHeader, detect_microsoft } from "omnizip";
+//! import init, { Cabinet, Chm, Lit, Hlp, InstallShieldHeader, detect_format } from "omnizip";
 //! await init();
-//! const cab = Cabinet.parse(bytes);
+//! const cab = new Cabinet(bytes);
 //! for (const f of cab.files()) console.log(f.name, f.size);
 //! const content = cab.extract(0);
 //! ```
 
-use omnizip::microsoft::cab::structures::CompressionMethod;
-use omnizip::microsoft::chm::{Chm, ChmFile};
-use omnizip::microsoft::hlp::{Hlp, WinHelpVersion};
-use omnizip::microsoft::installshield::{self, InstallShieldCabinet};
-use omnizip::microsoft::lit::Lit;
-use omnizip::microsoft::szdd::SzddFormat;
-use omnizip::microsoft::Cabinet;
-use omnizip::microsoft::{kwaj, oab, szdd};
+use omnizip::cab::structures::CompressionMethod;
+use omnizip::chm::{Chm, ChmFile};
+use omnizip::hlp::{Hlp, WinHelpVersion};
+use omnizip::installshield::{self, InstallShieldCabinet};
+use omnizip::lit::Lit;
+use omnizip::szdd::SzddFormat;
+use omnizip::cab::Cabinet;
+use omnizip::{kwaj, oab, szdd};
 use wasm_bindgen::prelude::*;
 
 fn js_error(err: impl std::fmt::Display) -> JsValue {
@@ -35,21 +35,6 @@ fn method_name(method: CompressionMethod) -> &'static str {
         CompressionMethod::Lzx => "lzx",
         CompressionMethod::Unknown(_) => "unknown",
     }
-}
-
-/// Detect the archive format of `data` (e.g. `"cab"`), or `undefined`.
-#[wasm_bindgen]
-pub fn detect_microsoft(data: &[u8]) -> Option<&'static str> {
-    omnizip::microsoft::detect_bytes(data).map(|format| match format {
-        omnizip::microsoft::Format::Cab => "cab",
-        omnizip::microsoft::Format::Chm => "chm",
-        omnizip::microsoft::Format::Hlp => "hlp",
-        omnizip::microsoft::Format::Kwaj => "kwaj",
-        omnizip::microsoft::Format::Szdd => "szdd",
-        omnizip::microsoft::Format::Lit => "lit",
-        omnizip::microsoft::Format::Oab => "oab",
-        omnizip::microsoft::Format::InstallShield => "install_shield",
-    })
 }
 
 /// One folder record.
@@ -260,7 +245,7 @@ pub struct WasmLitSection {
     pub reset_interval: u32,
 }
 
-/// A parsed LIT (Microsoft Reader) archive.
+/// A parsed LIT eBook archive.
 #[wasm_bindgen(js_name = Lit)]
 pub struct WasmLit {
     inner: Lit,
