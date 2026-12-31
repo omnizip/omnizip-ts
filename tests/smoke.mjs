@@ -117,4 +117,23 @@ assert.deepEqual(extracted, [
   ["hello.txt", "68656c6c6f0a"],
 ]);
 
-console.log("node smoke ok: omnizip (codecs + archive formats + extraction)");
+
+// deterministic output: same input and level produce identical bytes
+const detPayload = new Uint8Array(4096).map((_, i) => (i * 17 + 9) & 0xff);
+for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"]) {
+  const first = compress(detPayload, codec, 6);
+  const second = compress(detPayload, codec, 6);
+  assert.deepEqual(first, second, `${codec} output changed between encodes`);
+  assert.deepEqual(Buffer.from(decompress(first, codec, undefined)), Buffer.from(detPayload), codec);
+}
+
+const detEntries = { "a.txt": new Uint8Array(Buffer.from("alpha")), "dir/b.bin": new Uint8Array([1, 2, 3, 4]) };
+for (const format of ["zip", "tar"]) {
+  const first = create_archive(detEntries, format);
+  const second = create_archive(detEntries, format);
+  assert.deepEqual(first, second, `${format} archive bytes changed between creates`);
+  const arc2 = new Archive(first, undefined);
+  assert.deepEqual(arc2.names().sort(), ["a.txt", "dir/b.bin"]);
+}
+
+console.log("node smoke ok: omnizip (codecs + archive formats + extraction + determinism)");
