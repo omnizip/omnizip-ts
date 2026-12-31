@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Build the wasm-bindgen npm package (npm name: omnizip) into ./pkg.
 #
-# One entry point, `omnizip`: the whole engine — codecs, archive
-# containers, Microsoft formats, and nested-archive extraction — in one
-# WebAssembly module. (The crate builds a trimmed feature set without
+# One entry point, `omnizip`: the whole engine — codecs, archive formats,
+# and nested-archive extraction — in one WebAssembly module. (The crate builds a trimmed feature set without
 # brotli; see omnizip-wasm/Cargo.toml.)
 #
 # Used by .github/workflows/release.yml (npm trusted publishing) and for
@@ -54,7 +53,7 @@ const pkg = {
   name: "omnizip",
   version,
   description:
-    "Omnizip — codecs, archive containers (zip/tar/7z/rar/iso/xar/rpm/ole), Microsoft formats (CAB/CHM/HLP/LIT/InstallShield), and nested-archive extraction, compiled to WebAssembly",
+    "Omnizip — codecs, archive formats (including zip/tar/7z/rar/iso/xar/rpm/ole, CAB/CHM/HLP/LIT/KWAJ/SZDD/OAB/InstallShield), and nested-archive extraction, compiled to WebAssembly",
   license: "MIT OR Apache-2.0",
   repository: { type: "git", url: "https://github.com/omnizip/omnizip-ts" },
   homepage: "https://github.com/omnizip/omnizip-ts",

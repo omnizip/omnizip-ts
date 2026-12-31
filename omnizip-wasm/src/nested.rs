@@ -2,16 +2,16 @@
 //! extraction for JS/TS.
 //!
 //! ```js
-//! import init, { detect_archive, extract } from "omnizip";
+//! import init, { nested } from "omnizip";
 //! await init();
-//! const files = extract(bytes, "hello.zip"); // [[path, Uint8Array], ...]
+//! const files = nested.extract(bytes, "hello.zip"); // [[path, Uint8Array], ...]
 //! ```
 
 use omnizip::nested::walker::{extract_once, extract_recursive as extract_recursive_files};
 use wasm_bindgen::prelude::*;
 
 /// The archive format of `data` (e.g. `"zip"`), or `undefined`.
-#[wasm_bindgen]
+#[wasm_bindgen(js_name = nested_detect)]
 pub fn detect_archive(data: &[u8]) -> Option<&'static str> {
     omnizip::nested::detect_bytes(data)
 }
@@ -34,7 +34,7 @@ impl WasmExtracted {
 
 /// Extract `data` (whose file name is `source_name`) once; nested
 /// archive entries stay raw leaf files.
-#[wasm_bindgen]
+#[wasm_bindgen(js_name = nested_extract)]
 pub fn extract(data: &[u8], source_name: &str) -> Result<Vec<WasmExtracted>, JsValue> {
     let mut out = Vec::new();
     extract_once(data, source_name, 0, &mut out).map_err(|e| JsValue::from_str(&e.to_string()))?;
@@ -49,7 +49,7 @@ pub fn extract(data: &[u8], source_name: &str) -> Result<Vec<WasmExtracted>, JsV
 
 /// Extract `data` recursively: nested archives are expanded in place,
 /// with their contents placed under a path named after the archive.
-#[wasm_bindgen]
+#[wasm_bindgen(js_name = nested_extract_recursive)]
 pub fn extract_recursive(data: &[u8], source_name: &str) -> Result<Vec<WasmExtracted>, JsValue> {
     let out = extract_recursive_files(data, source_name)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
