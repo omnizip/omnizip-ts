@@ -10,12 +10,12 @@
 //! ```
 
 use omnizip::cab::structures::CompressionMethod;
+use omnizip::cab::Cabinet;
 use omnizip::chm::{Chm, ChmFile};
 use omnizip::hlp::{Hlp, WinHelpVersion};
 use omnizip::installshield::{self, InstallShieldCabinet};
 use omnizip::lit::Lit;
 use omnizip::szdd::SzddFormat;
-use omnizip::cab::Cabinet;
 use omnizip::{kwaj, oab, szdd};
 use wasm_bindgen::prelude::*;
 
