@@ -24,6 +24,10 @@ One package, one entry point: `omnizip`.
 - **Recursive archive extraction** — `extraction.detect(data)`,
   `extraction.extract(data, name)` and `extraction.extractRecursive(data, name)` over
   zip/tar/gzip/xz/cpio/rpm/xar/OLE/CAB/7z
+- **Streaming** — `streams.*` Web Streams adapters for codecs and
+  archives (`compress`, `decompress`, `compressTransform`,
+  `decompressTransform`, `createArchive`, `extractArchive`,
+  `extractRecursiveArchive`)
 
 Legacy `@omnizip/cabriolet` and `@omnizip/excavate` packages are superseded
 by the unified `omnizip` package.
@@ -78,6 +82,110 @@ initSync({
 const cab = new Cabinet(readFileSync("example.cab"));
 const files = extraction.extractRecursive(readFileSync("nested.zip"), "nested.zip");
 ```
+
+
+## Streaming (Web Streams)
+
+`streams` (also exported as named functions) adapts codecs and archives
+to `ReadableStream` / `TransformStream`:
+
+```js
+await init(); // Node: call initSync({ module: ... }) first
+
+const compressed = await fetch("input.bin")
+  .then((response) => response.body)
+  .then((body) => streams.compress(body, "zstd", 3));
+const plain = new Uint8Array(await new Response(compressed).arrayBuffer());
+
+// TransformStream form for pipeThrough
+const piped = response.body.pipeThrough(streams.compressTransform("zstd", 3));
+
+// Archive from byte, ReadableStream or async-iterable entries
+const archiveStream = streams.createArchive(
+  { "a.txt": someReadableStream, "b.txt": new Uint8Array([98]) },
+  "zip",
+);
+
+// Extract one level or recursively into a stream of { path, content }
+for await (const file of streams.extractArchive(request.body, "a.zip")) {
+  console.log(file.path, file.content.byteLength);
+}
+// streams.extractRecursiveArchive(readable, sourceName)
+```
+
+Exports: `streams.compress`, `streams.decompress`,
+`streams.compressTransform`, `streams.decompressTransform`,
+`streams.createArchive`, `streams.extractArchive`,
+`streams.extractRecursiveArchive` (named exports: `compressStream`,
+`decompressStream`, `compressTransform`, `decompressTransform`,
+`createArchiveStream`, `extractArchiveStream`,
+`extractRecursiveArchiveStream`).
+
+Limitations: the WebAssembly engine exposes one-shot codec/archive calls,
+so these adapters collect the whole input before encoding and emit the
+result as a single chunk (archive extraction emits one `{path, content}`
+object per entry). They give Web Streams piping/backpressure semantics
+over fetch/File/async-iterable sources, not incremental encoder state or
+lower peak memory; chunk very large inputs or use the Node/Rust engine
+when peak memory matters.
+
+## Web Workers
+
+Run `init()` and the wasm calls inside a module worker to keep the main
+thread responsive, and transfer the input/output `ArrayBuffer`s. Each
+worker gets its own wasm module instance (no shared memory across
+workers):
+
+```js
+// worker.js
+import init, { compress, decompress } from "omnizip";
+
+const ready = init();
+self.onmessage = async ({ data: { id, buffer, codec = "zstd", level = 3 } }) => {
+  try {
+    await ready;
+    const input = new Uint8Array(buffer);
+    const compressed = compress(input, codec, level);
+    const plain = decompress(compressed, codec);
+    const ok = plain.length === input.length && plain.every((b, i) => b === input[i]);
+    const out = new Uint8Array(compressed);
+    self.postMessage({ id, ok, compressed: out }, [out.buffer]);
+  } catch (error) {
+    self.postMessage({ id, ok: false, error: String(error) });
+  }
+};
+```
+
+```js
+// main thread
+const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+const reply = await new Promise((resolve) => {
+  worker.onmessage = (event) => resolve(event.data);
+  worker.postMessage({ id: 1, buffer: inputBuffer }, [inputBuffer]);
+});
+```
+
+A runnable version of the worker lives in `tests/worker-example.mjs` in
+the repository and is exercised by the browser smoke test. In the
+published package import from `"omnizip"`; the repository test imports
+`../pkg/index.js`.
+
+## Browser and Node parity
+
+- The same WebAssembly module runs in both: CI compares compressed codec
+  bytes and archive bytes between Node 24 and headless Chromium, and
+  exercises the stream and Web Worker paths in both. This is the tested
+  parity set; Firefox and Safari are not part of CI yet.
+- Browsers use the default async `init()` (fetching the wasm beside the
+  JS module); Node uses `initSync({ module })` with the wasm bytes (or a
+  fetchable URL). Both expose Web Streams (`ReadableStream`,
+  `TransformStream`) in Node 18+ and modern browsers; the streaming
+  wrappers use only Web Streams globals.
+- Feature set is identical between runtimes because the wasm module is
+  the same; host-only conveniences are not part of the JS package. The
+  default artifact ships no threaded/SIMD build; use separate workers for
+  parallel work. Bundle-size and startup budgets are tracked separately
+  in #31.
 
 ## API
 

@@ -32,6 +32,8 @@ jobs:
         run: bash scripts/build-npm-package.sh
       - name: Smoke test (Node)
         run: node tests/smoke.mjs
+      - name: Streaming smoke test (Node)
+        run: node tests/streaming.mjs
       - name: Type-check public declarations
         run: npx --yes -p typescript@5.9.3 tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module es2022 --target es2022 tests/types-test.ts
       - name: Browser smoke test (Playwright)
