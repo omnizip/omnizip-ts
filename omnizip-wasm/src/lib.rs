@@ -1,8 +1,8 @@
 //! wasm-bindgen binding for the omnizip engine: codecs, archive formats, and
 //! recursive archive extraction.
 
-pub mod formats;
 pub mod extraction;
+pub mod formats;
 
 use omnizip::archive_core::security::SecurityPolicy;
 use omnizip::archive_core::{
