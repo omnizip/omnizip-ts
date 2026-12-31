@@ -41,3 +41,5 @@ jobs:
           npm install --no-save playwright@1.52.0
           npx playwright install --with-deps chromium
           node tests/browser-smoke.mjs
+      - name: WASM release budget check
+        run: node scripts/wasm-budget.mjs
