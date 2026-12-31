@@ -50,6 +50,9 @@ jobs:
       - name: Smoke test (Node)
         run: node tests/smoke.mjs
 
+      - name: WASM release budget check
+        run: node scripts/wasm-budget.mjs
+
       - name: Publish to npm
         # OIDC trusted publishing: no NODE_AUTH_TOKEN; npm exchanges the
         # GitHub id-token for a short-lived publish token.
