@@ -1,7 +1,7 @@
 # omnizip (JavaScript / TypeScript)
 
 WebAssembly bindings for [omnizip](https://github.com/omnizip/omnizip-rs) —
-compression codecs, archive formats, and nested-archive extraction, backed
+compression codecs, archive formats, and recursive archive extraction, backed
 by the pure-Rust engine. No compile step
 at install: the package ships a precompiled WebAssembly module.
 
@@ -21,8 +21,8 @@ One package, one entry point: `omnizip`.
   `InstallShieldHeader`, `kwaj_*`, `szdd_*`, `oab_*` for CAB (none / MSZIP /
   LZX / Quantum / LZSS), CHM, HLP, LIT, KWAJ, SZDD, OAB and InstallShield
   cabinets, alongside the archive container classes and `detect_format(data)`
-- **Nested archive extraction** — `nested.detect(data)`,
-  `nested.extract(data, name)` and `nested.extractRecursive(data, name)` over
+- **Recursive archive extraction** — `extraction.detect(data)`,
+  `extraction.extract(data, name)` and `extraction.extractRecursive(data, name)` over
   zip/tar/gzip/xz/cpio/rpm/xar/OLE/CAB/7z
 
 Legacy `@omnizip/cabriolet` and `@omnizip/excavate` packages are superseded
@@ -44,7 +44,7 @@ import init, {
   create_archive,
   detect_format,
   Cabinet,
-  nested,
+  extraction,
 } from "omnizip";
 
 await init();
@@ -59,7 +59,7 @@ const cab = new Cabinet(cabBytes);
 for (const f of cab.files()) console.log(f.name, f.size);
 const content = cab.extract(0);
 
-const files = nested.extractRecursive(nestedBytes, "fonts.zip");
+const files = extraction.extractRecursive(nestedBytes, "fonts.zip");
 for (const file of files) console.log(file.path, file.content);
 ```
 
@@ -69,14 +69,14 @@ Node's fetch does not serve package-relative paths, so read the wasm bytes
 and pass them to `initSync`:
 
 ```js
-import { initSync, Cabinet, nested } from "omnizip";
+import { initSync, Cabinet, extraction } from "omnizip";
 import { readFileSync } from "node:fs";
 
 initSync({
   module: readFileSync("node_modules/omnizip/omnizip_wasm_bg.wasm"),
 });
 const cab = new Cabinet(readFileSync("example.cab"));
-const files = nested.extractRecursive(readFileSync("nested.zip"), "nested.zip");
+const files = extraction.extractRecursive(readFileSync("nested.zip"), "nested.zip");
 ```
 
 ## API
@@ -98,12 +98,12 @@ const files = nested.extractRecursive(readFileSync("nested.zip"), "nested.zip");
 - `kwaj_compression`, `kwaj_extract`, `szdd_format`, `szdd_extract`,
   `oab_decompress_full`, `oab_decompress_incremental`
 
-### Nested archive extraction
+### Recursive archive extraction
 
-- `nested.detect(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
-- `nested.extract(data, sourceName)` — extract one level; nested archives stay
+- `extraction.detect(data)` — archive format of `data` (e.g. `"zip"`) or `undefined`
+- `extraction.extract(data, sourceName)` — extract one level; nested archives stay
   raw leaf files
-- `nested.extractRecursive(data, sourceName)` — expand nested archives in
+- `extraction.extractRecursive(data, sourceName)` — expand nested archives in
   place, under a path named after the archive
 
 The async bootstrap is the module's default export

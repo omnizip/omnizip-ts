@@ -1,8 +1,8 @@
 //! wasm-bindgen binding for the omnizip engine: codecs, archive formats, and
-//! nested-archive extraction.
+//! recursive archive extraction.
 
 pub mod formats;
-pub mod nested;
+pub mod extraction;
 
 use omnizip::archive_core::security::SecurityPolicy;
 use omnizip::archive_core::{
@@ -260,7 +260,7 @@ pub fn detect_format(data: &[u8]) -> Option<String> {
     };
     match known {
         Some(name) => Some(name.to_string()),
-        None => omnizip::nested::detect_bytes(data).map(str::to_string),
+        None => omnizip::extraction::detect_bytes(data).map(str::to_string),
     }
 }
 

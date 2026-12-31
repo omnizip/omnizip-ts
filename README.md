@@ -2,7 +2,7 @@
 
 TypeScript/JavaScript (WebAssembly) package for
 [omnizip](https://github.com/omnizip/omnizip-rs): the full engine — core
-codecs, archive formats, and nested-archive extraction — in a single
+codecs, archive formats, and recursive archive extraction — in a single
 WebAssembly module with a single entry point,
 `omnizip`. See [`npm/README.md`](npm/README.md) for the published package
 docs.

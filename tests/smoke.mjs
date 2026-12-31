@@ -19,7 +19,7 @@ import {
   szdd_extract,
   szdd_format,
   oab_decompress_full,
-  nested,
+  extraction,
 } from "../pkg/index.js";
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
@@ -71,21 +71,21 @@ const isHeader = new InstallShieldHeader(fixture("installshield/v5_basic/data1.h
 assert.equal(isHeader.major_version(), 5);
 assert.equal(isHeader.directories().length, 1);
 
-// nested archive extraction
+// recursive archive extraction
 const zipData = fixture("hello.zip");
-assert.equal(nested.detect(zipData), "zip");
+assert.equal(extraction.detect(zipData), "zip");
 const expected = [
   ["hello.txt", "hello\n"],
   ["dir/nested.txt", "nested\n"],
 ];
 for (const [fn, label] of [
-  [nested.extract, "extract"],
-  [nested.extractRecursive, "extractRecursive"],
+  [extraction.extract, "extract"],
+  [extraction.extractRecursive, "extractRecursive"],
 ]) {
   const got = fn(zipData, "hello.zip").map((f) => [f.path, Buffer.from(f.content).toString()]);
   assert.deepEqual(got, expected, label);
 }
-assert.throws(() => nested.extract(new TextEncoder().encode("not an archive"), "plain.txt"));
+assert.throws(() => extraction.extract(new TextEncoder().encode("not an archive"), "plain.txt"));
 
 // codecs
 const payload = new Uint8Array(8192).map((_, i) => (i * 31) & 0xff);
@@ -117,4 +117,4 @@ assert.deepEqual(extracted, [
   ["hello.txt", "68656c6c6f0a"],
 ]);
 
-console.log("node smoke ok: omnizip (codecs + archive formats + nested extraction)");
+console.log("node smoke ok: omnizip (codecs + archive formats + extraction)");
