@@ -15,6 +15,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 bash scripts/build-npm-package.sh   # builds ./pkg (the npm payload)
 node tests/smoke.mjs
+node tests/streaming.mjs
 ```
 
 `bash scripts/build-npm-package.sh` is also the local build command for the
