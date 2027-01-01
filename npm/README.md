@@ -8,10 +8,10 @@ at install: the package ships a precompiled WebAssembly module.
 One package, one entry point: `omnizip`.
 
 - **Codecs** — `compress(data, codec="zstd", level?)` /
-  `decompress(data, codec="zstd", expectedSize?)` for 23 codecs (zstd, brotli,
+  `decompress(data, codec="zstd", expectedSize?)` for 24 codecs (zstd, brotli,
   xz/lzma, lzma-alone, lzip, bzip2, gzip, zlib/libdeflate, deflate,
-  deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8, zpaq, glza, fsst, ricepp,
-  blosc, flac)
+  deflate64, lz4/lz4hc, lzfse, snappy, ppmd7/ppmd8, zpaq, glza, fsst,
+  ricepp, blosc, flac)
 - **Archives** — `Archive` from bytes (`.entries()`, `.names()`,
   `.read(index)`, `.read_by_name(name)`, `.extract()`, `.extract_safe()`),
   `create_archive({ name: Uint8Array, ... }, format)` for zip, tar, 7z,
@@ -27,7 +27,8 @@ One package, one entry point: `omnizip`.
 - **Streaming** — `streams.*` Web Streams adapters for codecs and
   archives (`compress`, `decompress`, `compressTransform`,
   `decompressTransform`, `createArchive`, `extractArchive`,
-  `extractRecursiveArchive`)
+  `extractRecursiveArchive`), backed by incremental `StreamEncoder` /
+  `StreamDecoder` state for gzip, deflate, zstd, bzip2 and lzfse
 
 Legacy `@omnizip/cabriolet` and `@omnizip/excavate` packages are superseded
 by the unified `omnizip` package.
@@ -121,13 +122,75 @@ Exports: `streams.compress`, `streams.decompress`,
 `createArchiveStream`, `extractArchiveStream`,
 `extractRecursiveArchiveStream`).
 
-Limitations: the WebAssembly engine exposes one-shot codec/archive calls,
-so these adapters collect the whole input before encoding and emit the
-result as a single chunk (archive extraction emits one `{path, content}`
-object per entry). They give Web Streams piping/backpressure semantics
-over fetch/File/async-iterable sources, not incremental encoder state or
-lower peak memory; chunk very large inputs or use the Node/Rust engine
-when peak memory matters.
+### Incremental codec state
+
+`compressTransform` and `decompressTransform` use the wasm module's
+incremental push/finish state for codecs whose engine has genuinely
+chunk-in/chunk-out encoders and decoders:
+
+| Codec | Stream format | Notes |
+|---|---|---|
+| `gzip` | one RFC 1952 member | byte-identical to one-shot `compress`; bounded 32 KiB inflate window |
+| `deflate` | one raw RFC 1951 stream | dynamic-Huffman streaming encoder; decode verifies completeness |
+| `zstd` | concatenated frames | one frame per `chunkSize` plaintext bytes (default 256 KiB); decoder retains a bounded back-reference window (default cap 8 MiB) |
+| `bzip2` | concatenated `.bz2` members | one member per `chunkSize` plaintext bytes (default 256 KiB); multi-member aware decode |
+| `lzfse` | one LZFSE stream | byte-identical to one-shot `compress`; 1 MiB encode chunks, bounded 256 KiB history |
+
+Each input chunk is fed to the wasm state and whatever compressed or
+decoded bytes are ready are enqueued immediately; `finish()` (transform
+flush) emits the tail. Memory is bounded by the codec's window plus one
+`chunkSize` block rather than the stream length, and `TransformStream`
+backpressure pauses the writer while the readable queue is full.
+`compressStream`/`decompressStream` output from the `zstd` and `bzip2`
+encoders is multi-frame/multi-member and decodes with both the streaming
+decoder and the one-shot `decompress()`; `gzip` and `lzfse` streamed bytes
+match one-shot `compress()`.
+
+The same states are exported directly (additive API) for custom
+plumbing:
+
+```js
+import { StreamEncoder, StreamDecoder, streaming_encoder_codecs } from "omnizip";
+const enc = new StreamEncoder("zstd", 3); // optional chunkSize third argument
+const a = enc.push(chunk1); // compressed bytes ready so far (may be empty)
+const tail = enc.push(chunk2, true); // feed + finish, returns remaining bytes
+enc.free(); // or call enc.finish()
+
+const dec = new StreamDecoder("zstd", expectedSize); // expectedSize optional
+const b = dec.push(compressedChunk, true);
+dec.free();
+```
+
+`streaming_encoder_codecs()` / `streaming_decoder_codecs()` report the
+codecs with incremental state (`bzip2`, `deflate`, `gzip`, `lzfse`, `zstd`).
+The encoder accepts `{ chunkSize }` to override the 256 KiB chunk size for
+`zstd` / `bzip2`.
+
+### Buffered fallback (codecs without incremental state)
+
+Codecs without incremental engine state — `lzma`, `xz`, `lzma-alone`,
+`lzip`, `lz4`/`lz4hc`, `brotli`, `snappy`, `deflate64`,
+`zlib`/`libdeflate`, `ppmd7`/`ppmd8`, `zpaq`, `glza`, `fsst`, `ricepp`,
+`blosc`, `flac` — stay on the one-shot wasm path: the transform collects
+the whole input in memory, calls `compress`/`decompress`, and emits the
+result as a single chunk. They provide Web Streams piping/backpressure
+semantics only, not incremental codec state or lower peak memory. The
+collected input is capped by `{ maxBytes }` (default 256 MiB; pass
+`{ maxBytes: Infinity }` to disable), so oversized inputs fail fast with
+a `RangeError` instead of growing without bound.
+
+### Archive streams (buffered boundary)
+
+`createArchiveStream`, `extractArchiveStream` and
+`extractRecursiveArchiveStream` cross the one-shot wasm archive/
+extraction boundary: `createArchiveStream` buffers every entry source in
+memory before calling `create_archive` (emitting the archive as one
+chunk), and the extract streams buffer the whole archive before
+materialising the extracted files (recursive extraction includes all
+nested files). They are streaming *interfaces* over buffered operations,
+not reduced-peak-memory implementations. Both accept `{ maxBytes }`
+(default 256 MiB; `Infinity` disables), capping the total buffered input
+and rejecting larger inputs with a `RangeError`.
 
 ## Web Workers
 

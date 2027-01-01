@@ -3,6 +3,7 @@
 
 pub mod extraction;
 pub mod formats;
+pub mod streaming;
 
 use omnizip::archive_core::security::SecurityPolicy;
 use omnizip::archive_core::{
@@ -20,6 +21,7 @@ fn codec_names() -> Vec<&'static str> {
         "gzip",
         "lz4",
         "lz4hc",
+        "lzfse",
         "lzma",
         "lzma-alone",
         "libdeflate",
@@ -56,7 +58,7 @@ fn js_err(err: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&err.to_string())
 }
 
-fn default_level(name: &str) -> u8 {
+pub(crate) fn default_level(name: &str) -> u8 {
     match name {
         "zstd" => 3,
         "zpaq" => 3,
@@ -112,6 +114,7 @@ fn compress_inner(data: &[u8], codec: &str, level: Option<u8>) -> Result<Vec<u8>
         }
         "lz4" => omnizip::lz4::Lz4FastCodec.compress(data, cl).map_err(map),
         "lz4hc" | "lz4-hc" => omnizip::lz4::Lz4HcCodec.compress(data, cl).map_err(map),
+        "lzfse" => omnizip::lzfse::LzfseCodec.compress(data, cl).map_err(map),
         "snappy" => omnizip::snappy::SnappyCodec.compress(data, cl).map_err(map),
         #[cfg(feature = "ppmd")]
         "ppmd7" => omnizip::ppmd::ppmd7::Ppmd7Codec::new()
@@ -151,7 +154,19 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
         "zstd" => omnizip::zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
         #[cfg(feature = "brotli")]
         "brotli" => omnizip::brotli::decoder::decode(data).map_err(|e| e.to_string())?,
-        "bzip2" => omnizip::bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
+        "bzip2" => {
+            // Multi-member aware: the streaming bzip2 encoder emits one
+            // independent .bz2 member per chunk, and bzip2 -d semantics
+            // decode concatenated members in order.
+            if data.is_empty() {
+                return Err("not a bzip2 stream (bad header)".to_string());
+            }
+            use omnizip::codecs::StreamingDecoder as _;
+            let mut dec = omnizip::bzip2::Bzip2StreamingDecoder::new();
+            let mut out = dec.write(data).map_err(|e| e.to_string())?;
+            out.extend_from_slice(&dec.finish().map_err(|e| e.to_string())?);
+            out
+        }
         "lzma" | "xz" => omnizip::lzma::xz_decompress(data).map_err(|e| e.to_string())?,
         "lzma-alone" => omnizip::lzma::lzma_alone_decompress(data).map_err(|e| e.to_string())?,
         "lzip" => omnizip::lzma::lzip_decompress(data).map_err(|e| e.to_string())?,
@@ -172,6 +187,7 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
         "gzip" => {
             omnizip::archive_core::formats::gzip::decompress(data).map_err(|e| e.to_string())?
         }
+        "lzfse" => omnizip::lzfse::decompress(data).map_err(|e| e.to_string())?,
         "lz4" | "lz4hc" | "lz4-hc" => {
             let want = match expected {
                 Some(n) => n,

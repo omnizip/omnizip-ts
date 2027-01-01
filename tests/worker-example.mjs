@@ -4,7 +4,7 @@
 //   import init, { compress, decompress } from "omnizip";
 // Here the relative import lets the repository browser smoke test load
 // this file from the local /pkg build.
-import init, { compress, decompress } from "../pkg/index.js";
+import init, { StreamEncoder, StreamDecoder } from "../pkg/index.js";
 
 const ready = init();
 
@@ -13,8 +13,13 @@ self.onmessage = async (event) => {
   try {
     await ready;
     const input = new Uint8Array(data);
-    const compressed = compress(input, codec, level);
-    const plain = decompress(compressed, codec);
+    // Incremental wasm state: feed the whole buffer as the final chunk.
+    const encoder = new StreamEncoder(codec, level);
+    const compressed = encoder.push(input, true);
+    encoder.free();
+    const decoder = new StreamDecoder(codec);
+    const plain = decoder.push(compressed, true);
+    decoder.free();
     let ok = plain.byteLength === input.byteLength;
     if (ok) {
       for (let i = 0; i < input.byteLength; i += 1) {

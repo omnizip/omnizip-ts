@@ -17,7 +17,12 @@ import init, {
   createArchiveStream,
   extractArchiveStream,
   extractRecursiveArchiveStream,
+  StreamEncoder,
+  StreamDecoder,
+  streaming_encoder_codecs,
+  streaming_decoder_codecs,
   type ExtractedFile,
+  type StreamOptions,
 } from "../pkg/index.js";
 
 const packed: Uint8Array = compress(new Uint8Array([1, 2, 3]), "zstd", 3);
@@ -59,6 +64,43 @@ const archiveViaNamespace: ReadableStream<Uint8Array> = streams.createArchive({
   "a.txt": new Uint8Array([97]),
 });
 
+const options: StreamOptions = { maxBytes: 1024, chunkSize: 65536 };
+const optionalPipe: TransformStream<Uint8Array, Uint8Array> = compressTransform(
+  "zstd",
+  3,
+  options,
+);
+const optionalDecode: TransformStream<Uint8Array, Uint8Array> = decompressTransform(
+  "zstd",
+  undefined,
+  options,
+);
+const optionalArchive: ReadableStream<Uint8Array> = createArchiveStream(
+  { "a.txt": new Uint8Array([97]) },
+  "zip",
+  options,
+);
+const optionalExtract: ReadableStream<ExtractedFile> = extractArchiveStream(
+  readable,
+  "a.zip",
+  options,
+);
+const optionalRecursive: ReadableStream<ExtractedFile> = extractRecursiveArchiveStream(
+  readable,
+  "a.zip",
+  options,
+);
+const enc = new StreamEncoder("zstd", 3, 65536);
+const pushed: Uint8Array = enc.push(new Uint8Array([1, 2, 3]), true);
+const tail: Uint8Array = enc.finish();
+enc.free();
+const dec = new StreamDecoder("zstd", 3);
+const decodedChunk: Uint8Array = dec.push(pushed, false);
+const decodedTail: Uint8Array = dec.push(new Uint8Array(), true);
+dec.free();
+const encoderCodecs: string[] = streaming_encoder_codecs();
+const decoderCodecs: string[] = streaming_decoder_codecs();
+
 void init;
 void initSync;
 void plain;
@@ -78,3 +120,13 @@ void extractedStream;
 void recursiveStream;
 void viaNamespace;
 void archiveViaNamespace;
+void optionalPipe;
+void optionalDecode;
+void optionalArchive;
+void optionalExtract;
+void optionalRecursive;
+void tail;
+void decodedChunk;
+void decodedTail;
+void encoderCodecs;
+void decoderCodecs;
