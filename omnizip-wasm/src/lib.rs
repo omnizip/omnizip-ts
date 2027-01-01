@@ -13,6 +13,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
 const CODECS: &[&str] = &[
+    "brotli",
     "bzip2",
     "deflate",
     "deflate64",
@@ -56,6 +57,7 @@ fn compress_inner(data: &[u8], codec: &str, level: Option<u8>) -> Result<Vec<u8>
     let map = |e: omnizip::codecs::OmnizipError| e.to_string();
     match name.as_str() {
         "zstd" => omnizip::zstd::ZstdCodec.compress(data, cl).map_err(map),
+        "brotli" => omnizip::brotli::BrotliCodec.compress(data, cl).map_err(map),
         "bzip2" => omnizip::bzip2::Bzip2Codec.compress(data, cl).map_err(map),
         "lzma" | "xz" => omnizip::lzma::LzmaCodec.compress(data, cl).map_err(map),
         "lzma-alone" => {
@@ -125,6 +127,7 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
     let name = codec.to_ascii_lowercase();
     let out = match name.as_str() {
         "zstd" => omnizip::zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
+        "brotli" => omnizip::brotli::decoder::decode(data).map_err(|e| e.to_string())?,
         "bzip2" => omnizip::bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
         "lzma" | "xz" => omnizip::lzma::xz_decompress(data).map_err(|e| e.to_string())?,
         "lzma-alone" => omnizip::lzma::lzma_alone_decompress(data).map_err(|e| e.to_string())?,

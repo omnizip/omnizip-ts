@@ -2,8 +2,8 @@
 # Build the wasm-bindgen npm package (npm name: omnizip) into ./pkg.
 #
 # One entry point, `omnizip`: the whole engine — codecs, archive formats,
-# and recursive archive extraction — in one WebAssembly module. (The crate builds a trimmed feature set without
-# brotli; see omnizip-wasm/Cargo.toml.)
+# and recursive archive extraction — in one WebAssembly module. (The crate builds a feature-trimmed subset of the
+# Rust engine; see omnizip-wasm/Cargo.toml.)
 #
 # Used by .github/workflows/release.yml (npm trusted publishing) and for
 # local builds of the npm payload:
