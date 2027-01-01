@@ -45,6 +45,8 @@ const pageHtml = `<!doctype html>
     decompressStream,
     createArchiveStream,
     extractArchiveStream,
+    StreamEncoder,
+    StreamDecoder,
   } from "/pkg/index.js";
   const hex = (bytes) =>
     Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -119,6 +121,24 @@ const pageHtml = `<!doctype html>
     }
     const pipeOut = await readAll(readableFrom(chunks).pipeThrough(streams.compressTransform("zstd", 3)));
     if (hex(pipeOut) !== hex(first)) throw new Error("compressTransform mismatch");
+
+    // Incremental wasm state: push() emits gzip output before finish().
+    const zeros = new Uint8Array(400000);
+    const gzipEnc = new StreamEncoder("gzip", 3);
+    const gzipHead = gzipEnc.push(zeros, false);
+    if (gzipHead.byteLength === 0) throw new Error("gzip StreamEncoder produced no output before finish");
+    const gzipTail = gzipEnc.push(new Uint8Array(0), true);
+    gzipEnc.free();
+    if (gzipTail.byteLength === 0) throw new Error("gzip StreamEncoder finish produced no trailer");
+    const gzipAll = new Uint8Array(gzipHead.byteLength + gzipTail.byteLength);
+    gzipAll.set(gzipHead, 0);
+    gzipAll.set(gzipTail, gzipHead.byteLength);
+    const gzipDec = new StreamDecoder("gzip", zeros.length);
+    const gzipPlain = gzipDec.push(gzipAll, true);
+    gzipDec.free();
+    if (gzipPlain.byteLength !== zeros.length || gzipPlain[123456] !== 0) {
+      throw new Error("gzip StreamDecoder roundtrip mismatch");
+    }
 
     // Web Worker: module import + init() inside the worker, transfer back bytes.
     const worker = new Worker("/tests/worker-example.mjs", { type: "module" });

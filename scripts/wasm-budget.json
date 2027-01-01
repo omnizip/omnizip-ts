@@ -1,9 +1,9 @@
 {
-  "wasm_raw_bytes": 3200000,
-  "wasm_gzip_bytes": 1400000,
+  "wasm_raw_bytes": 3500000,
+  "wasm_gzip_bytes": 1500000,
   "glue_js_raw_bytes": 150000,
   "glue_js_gzip_bytes": 25000,
-  "package_bytes": 3400000,
+  "package_bytes": 3700000,
   "cold_start_ms": 3000,
   "rss_bytes": 268435456,
   "min_compress_mib_per_s": 1.0

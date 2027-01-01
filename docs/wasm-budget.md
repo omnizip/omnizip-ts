@@ -29,7 +29,7 @@ CI run 53088476162 (0.21.164 full bundle with Brotli, and minimal bundle):
 | glue `omnizip_wasm.js` | 79,694 | 9,045 | 79,694 | 9,045 |
 | declared npm package files | 3,073,228 | — | 1,718,501 | — |
 
-The minimal bundle exports 14 codecs and omits the large optional codec
+The minimal bundle exports 15 codecs and omits the large optional codec
 families while keeping all archive formats. Full-bundle runtime probe
 from the same run (Node 24, 128 KiB payload): cold start 35.37 ms (import
 2.56 ms, init 9.18 ms, first operation 15.45 ms), RSS 87,416 KiB; zstd
@@ -66,11 +66,11 @@ the JSON report for trend tracking.
 
 | Metric | Budget | Basis |
 |---|---:|---|
-| `wasm_raw_bytes` | 3,200,000 | Captures the full 23-codec bundle with Brotli enabled (measured 2,911,854 bytes on 0.21.164 in CI); a feature-trimmed minimal bundle has its own budget |
-| `wasm_gzip_bytes` | 1,400,000 | Measured 1,249,175 gzip bytes for the full Brotli bundle |
-| `glue_js_raw_bytes` | 150,000 | accommodates the longer wrapper and streaming loader with headroom over 80,077 |
-| `glue_js_gzip_bytes` | 25,000 | headroom over 9,077 |
-| `package_bytes` | 3,400,000 | Measured 3,062,046 bytes for the full Brotli bundle |
+| `wasm_raw_bytes` | 3,500,000 | Captures the full 24-codec bundle with Brotli and the incremental streaming state exports (measured 3,286,967 bytes on 0.21.169 with engine 0.21.169); a feature-trimmed minimal bundle has its own budget |
+| `wasm_gzip_bytes` | 1,500,000 | Measured 1,383,111 gzip bytes for the full Brotli bundle on 0.21.169 |
+| `glue_js_raw_bytes` | 150,000 | accommodates the longer wrapper and streaming loader with headroom over 86,426 |
+| `glue_js_gzip_bytes` | 25,000 | headroom over 9,912 |
+| `package_bytes` | 3,700,000 | Measured 3,458,893 bytes for the full Brotli bundle on 0.21.169 |
 | `cold_start_ms` | 3,000 | median cold start (import + wasm read + initSync + first operation); generous ceiling for shared CI runners |
 | `rss_bytes` | 268,435,456 (256 MiB) | probe process RSS including Node baseline; catches memory blowups |
 | `min_compress_mib_per_s` | 1.0 | first 128 KiB zstd compress throughput floor; catches unoptimized/debug artifacts |
@@ -85,7 +85,7 @@ weaken the step in CI.
 `bash scripts/build-minimal-wasm.sh` builds a feature-trimmed bundle into
 `pkg-minimal` using the `minimal` Cargo feature. It keeps the common
 codecs (zstd, lzma/xz, bzip2, deflate, deflate64, gzip, lz4/lz4hc,
-snappy, libdeflate, lzma-alone, lzip) and all archive formats, and omits
+lzfse, snappy, libdeflate, lzma-alone, lzip) and all archive formats, and omits
 the large optional codec families (brotli, blosc, flac, fsst, glza,
 ppmd, ricepp, zpaq). Its budget is `scripts/wasm-budget-minimal.json` and
 CI builds, budgets and smoke-tests it.
@@ -96,7 +96,7 @@ including brotli now that codec timing uses the wasm-safe `Clock`
 abstraction:
 `archive_core`, `blosc`, `brotli`, `bzip2`, `cab`, `chm`, `codecs`,
 `cpio`, `deflate64`, `flac`, `fsst`, `glza`, `hlp`, `installshield`,
-`iso`, `kwaj`, `lit`, `oab`, `szdd`, `libdeflate`, `lz4`, `lzma`,
+`iso`, `kwaj`, `lit`, `oab`, `szdd`, `libdeflate`, `lz4`, `lzfse`, `lzma`,
 `extraction`, `ole`, `ppmd`, `rar`, `ricepp`, `rpm`, `sevenzip`, `snappy`,
 `tar`, `xar`, `zip`, `zpaq`, `zstd`.
 
