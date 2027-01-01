@@ -1,0 +1,44 @@
+name: SBOM
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "scripts/build-npm-package.sh"
+      - "scripts/generate_sbom.py"
+      - "scripts/validate_sbom.py"
+      - "sbom/omnizip-ts.cdx.json"
+      - ".github/workflows/sbom.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    name: Generate CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate the committed SBOM
+        run: python3 scripts/validate_sbom.py --min-components 1 sbom/omnizip-ts.cdx.json
+      - name: Generate SBOM
+        run: |
+          python3 scripts/generate_sbom.py \
+            --cargo-toml Cargo.toml \
+            --cargo-lock Cargo.lock \
+            --output sbom/omnizip-ts.cdx.json \
+            --check sbom/omnizip-ts.cdx.json
+      - name: Validate JSON
+        run: python3 scripts/validate_sbom.py sbom/omnizip-ts.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-omnizip-ts
+          path: sbom/omnizip-ts.cdx.json
+          if-no-files-found: error
