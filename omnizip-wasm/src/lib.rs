@@ -12,31 +12,45 @@ use omnizip::codecs::{Codec, CompressionLevel};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
-const CODECS: &[&str] = &[
-    "brotli",
-    "bzip2",
-    "deflate",
-    "deflate64",
-    "flac",
-    "fsst",
-    "glza",
-    "gzip",
-    "lz4",
-    "lz4hc",
-    "lzma",
-    "lzma-alone",
-    "libdeflate",
-    "lzip",
-    "ppmd7",
-    "ppmd8",
-    "ricepp",
-    "snappy",
-    "xz",
-    "blosc",
-    "zpaq",
-    "zlib",
-    "zstd",
-];
+fn codec_names() -> Vec<&'static str> {
+    let mut names = vec![
+        "bzip2",
+        "deflate",
+        "deflate64",
+        "gzip",
+        "lz4",
+        "lz4hc",
+        "lzma",
+        "lzma-alone",
+        "libdeflate",
+        "lzip",
+        "snappy",
+        "xz",
+        "zlib",
+        "zstd",
+    ];
+    #[cfg(feature = "brotli")]
+    names.push("brotli");
+    #[cfg(feature = "flac")]
+    names.push("flac");
+    #[cfg(feature = "fsst")]
+    names.push("fsst");
+    #[cfg(feature = "glza")]
+    names.push("glza");
+    #[cfg(feature = "ppmd")]
+    {
+        names.push("ppmd7");
+        names.push("ppmd8");
+    }
+    #[cfg(feature = "ricepp")]
+    names.push("ricepp");
+    #[cfg(feature = "blosc")]
+    names.push("blosc");
+    #[cfg(feature = "zpaq")]
+    names.push("zpaq");
+    names.sort_unstable();
+    names
+}
 
 fn js_err(err: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&err.to_string())
@@ -57,6 +71,7 @@ fn compress_inner(data: &[u8], codec: &str, level: Option<u8>) -> Result<Vec<u8>
     let map = |e: omnizip::codecs::OmnizipError| e.to_string();
     match name.as_str() {
         "zstd" => omnizip::zstd::ZstdCodec.compress(data, cl).map_err(map),
+        #[cfg(feature = "brotli")]
         "brotli" => omnizip::brotli::BrotliCodec.compress(data, cl).map_err(map),
         "bzip2" => omnizip::bzip2::Bzip2Codec.compress(data, cl).map_err(map),
         "lzma" | "xz" => omnizip::lzma::LzmaCodec.compress(data, cl).map_err(map),
@@ -98,27 +113,34 @@ fn compress_inner(data: &[u8], codec: &str, level: Option<u8>) -> Result<Vec<u8>
         "lz4" => omnizip::lz4::Lz4FastCodec.compress(data, cl).map_err(map),
         "lz4hc" | "lz4-hc" => omnizip::lz4::Lz4HcCodec.compress(data, cl).map_err(map),
         "snappy" => omnizip::snappy::SnappyCodec.compress(data, cl).map_err(map),
+        #[cfg(feature = "ppmd")]
         "ppmd7" => omnizip::ppmd::ppmd7::Ppmd7Codec::new()
             .compress(data, cl)
             .map_err(map),
         "ppmd8" => omnizip::ppmd::ppmd8::Ppmd8Codec::new()
             .compress(data, cl)
             .map_err(map),
+        #[cfg(feature = "zpaq")]
         "zpaq" => omnizip::zpaq::ZpaqCodec.compress(data, cl).map_err(map),
+        #[cfg(feature = "glza")]
         "glza" => omnizip::glza::GlzaCodec.compress(data, cl).map_err(map),
+        #[cfg(feature = "fsst")]
         "fsst" => omnizip::fsst::FsstCodec.compress(data, cl).map_err(map),
+        #[cfg(feature = "ricepp")]
         "ricepp" => omnizip::ricepp::RiceppCodec::new()
             .compress(data, cl)
             .map_err(map),
+        #[cfg(feature = "blosc")]
         "blosc" => omnizip::blosc::BloscCodec::new()
             .compress(data, cl)
             .map_err(map),
+        #[cfg(feature = "flac")]
         "flac" => omnizip::flac::FlacCodec::new()
             .compress(data, cl)
             .map_err(map),
         other => Err(format!(
             "unknown codec '{other}' (available: {})",
-            CODECS.join(", ")
+            codec_names().join(", ")
         )),
     }
 }
@@ -127,6 +149,7 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
     let name = codec.to_ascii_lowercase();
     let out = match name.as_str() {
         "zstd" => omnizip::zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
+        #[cfg(feature = "brotli")]
         "brotli" => omnizip::brotli::decoder::decode(data).map_err(|e| e.to_string())?,
         "bzip2" => omnizip::bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
         "lzma" | "xz" => omnizip::lzma::xz_decompress(data).map_err(|e| e.to_string())?,
@@ -169,6 +192,7 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
             }
         }
         "snappy" => omnizip::snappy::codec::decode(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "ppmd")]
         "ppmd7" | "ppmd8" => {
             // PPMd7's 14-byte container (7-Zip-compatible header) is
             // magic + order + arena size (u32 LE) + uncompressed size
@@ -192,16 +216,22 @@ fn decompress_inner(data: &[u8], codec: &str, expected: Option<usize>) -> Result
                     .map_err(|e| e.to_string())?
             }
         }
+        #[cfg(feature = "zpaq")]
         "zpaq" => omnizip::zpaq::decompress(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "glza")]
         "glza" => omnizip::glza::decompress(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "fsst")]
         "fsst" => omnizip::fsst::decompress(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "ricepp")]
         "ricepp" => omnizip::ricepp::decompress(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "blosc")]
         "blosc" => omnizip::blosc::decompress(data).map_err(|e| e.to_string())?,
+        #[cfg(feature = "flac")]
         "flac" => omnizip::flac::decompress(data).map_err(|e| e.to_string())?,
         other => {
             return Err(format!(
                 "unknown codec '{other}' (available: {})",
-                CODECS.join(", ")
+                codec_names().join(", ")
             ))
         }
     };
@@ -270,9 +300,7 @@ pub fn detect_format(data: &[u8]) -> Option<String> {
 /// Names of codecs accepted by `compress` / `decompress`.
 #[wasm_bindgen]
 pub fn list_codecs() -> Vec<String> {
-    let mut v: Vec<String> = CODECS.iter().map(|s| (*s).to_string()).collect();
-    v.sort();
-    v
+    codec_names().into_iter().map(str::to_string).collect()
 }
 
 /// Names of archive formats accepted by `createArchive`.

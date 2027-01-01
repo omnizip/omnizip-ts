@@ -15,10 +15,23 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 wasm-bindgen = "0.2"
 js-sys = "0.3"
-# Feature set for wasm. Brotli now compiles for wasm because codec
-# timing uses the Clock abstraction (Instant on native, zero duration on
-# wasm32), so the wall-clock trap no longer applies.
-omnizip = { version = "0.21.164", default-features = false, features =["archive_core", "blosc", "brotli", "bzip2", "cab", "chm", "codecs", "cpio", "deflate64", "flac", "fsst", "glza", "hlp", "installshield", "iso", "kwaj", "lit", "oab", "szdd", "libdeflate", "lz4", "lzma", "extraction", "ole", "ppmd", "rar", "ricepp", "rpm", "sevenzip", "snappy", "tar", "xar", "zip", "zpaq", "zstd"] }
+omnizip = { version = "0.21.164", default-features = false, features =["archive_core", "bzip2", "cab", "chm", "codecs", "cpio", "deflate64", "hlp", "installshield", "iso", "kwaj", "lit", "oab", "szdd", "libdeflate", "lz4", "lzma", "extraction", "ole", "rar", "rpm", "sevenzip", "snappy", "tar", "xar", "zip", "zstd"] }
+
+[features]
+default = ["full"]
+# Full bundle: all codecs and archive formats.
+full = ["blosc", "brotli", "flac", "fsst", "glza", "ppmd", "ricepp", "zpaq"]
+# Minimal bundle: the common codecs + all archive formats, without the
+# large optional codec families. Build with OMNIZIP_WASM_PROFILE=minimal.
+minimal = []
+blosc = ["omnizip/blosc"]
+brotli = ["omnizip/brotli"]
+flac = ["omnizip/flac"]
+fsst = ["omnizip/fsst"]
+glza = ["omnizip/glza"]
+ppmd = ["omnizip/ppmd"]
+ricepp = ["omnizip/ricepp"]
+zpaq = ["omnizip/zpaq"]
 
 [lints]
 workspace = true

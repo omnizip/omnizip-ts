@@ -58,11 +58,11 @@ the JSON report for trend tracking.
 
 | Metric | Budget | Basis |
 |---|---:|---|
-| `wasm_raw_bytes` | 2,000,000 | ~23% headroom over the 1,624,320-byte baseline; catches accidental debug builds or large feature additions |
-| `wasm_gzip_bytes` | 800,000 | ~24% headroom over 642,974 |
+| `wasm_raw_bytes` | 3,200,000 | Captures the full 23-codec bundle with Brotli enabled (measured 2,911,854 bytes on 0.21.164 in CI); a feature-trimmed minimal bundle has its own budget |
+| `wasm_gzip_bytes` | 1,400,000 | Measured 1,249,175 gzip bytes for the full Brotli bundle |
 | `glue_js_raw_bytes` | 150,000 | accommodates the longer wrapper and streaming loader with headroom over 80,077 |
 | `glue_js_gzip_bytes` | 25,000 | headroom over 9,077 |
-| `package_bytes` | 2,400,000 | total declared package files; headroom over 1,763,925 |
+| `package_bytes` | 3,400,000 | Measured 3,062,046 bytes for the full Brotli bundle |
 | `cold_start_ms` | 3,000 | median cold start (import + wasm read + initSync + first operation); generous ceiling for shared CI runners |
 | `rss_bytes` | 268,435,456 (256 MiB) | probe process RSS including Node baseline; catches memory blowups |
 | `min_compress_mib_per_s` | 1.0 | first 128 KiB zstd compress throughput floor; catches unoptimized/debug artifacts |
@@ -74,7 +74,15 @@ weaken the step in CI.
 
 ## Feature-trimmed and SIMD builds
 
-The default artifact is feature-trimmed relative to the full Rust
+`bash scripts/build-minimal-wasm.sh` builds a feature-trimmed bundle into
+`pkg-minimal` using the `minimal` Cargo feature. It keeps the common
+codecs (zstd, lzma/xz, bzip2, deflate, deflate64, gzip, lz4/lz4hc,
+snappy, libdeflate, lzma-alone, lzip) and all archive formats, and omits
+the large optional codec families (brotli, blosc, flac, fsst, glza,
+ppmd, ricepp, zpaq). Its budget is `scripts/wasm-budget-minimal.json` and
+CI builds, budgets and smoke-tests it.
+
+The default full artifact is feature-trimmed relative to the full Rust
 engine: `omnizip-wasm/Cargo.toml` lists the exact enabled feature set,
 including brotli now that codec timing uses the wasm-safe `Clock`
 abstraction:

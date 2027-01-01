@@ -43,3 +43,23 @@ jobs:
           node tests/browser-smoke.mjs
       - name: WASM release budget check
         run: node scripts/wasm-budget.mjs
+      - name: Build feature-trimmed minimal bundle
+        run: bash scripts/build-minimal-wasm.sh
+      - name: Minimal bundle budget check
+        run: node scripts/wasm-budget.mjs --pkg-dir pkg-minimal --budget scripts/wasm-budget-minimal.json --skip-runtime
+      - name: Minimal bundle smoke check
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          import init, { compress, decompress, list_codecs } from "./pkg-minimal/omnizip_wasm.js";
+          await init({ module_or_path: readFileSync("./pkg-minimal/omnizip_wasm_bg.wasm") });
+          const data = new TextEncoder().encode("trimmed wasm bundle ".repeat(20));
+          const packed = compress(data, "zstd", 3);
+          const plain = decompress(packed, "zstd", data.length);
+          if (plain.length !== data.length) throw new Error("minimal bundle zstd roundtrip");
+          const codecs = list_codecs();
+          if (!codecs.includes("zstd") || codecs.includes("brotli")) {
+            throw new Error(`unexpected minimal codec list: ${codecs.join(",")}`);
+          }
+          console.log(`minimal bundle smoke ok: ${codecs.length} codecs`);
+          JS
