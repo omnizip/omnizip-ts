@@ -82,6 +82,12 @@ const pageHtml = `<!doctype html>
     if (hex(first) !== "${nodeZstdHex}") throw new Error("browser/Node zstd output mismatch");
     const plain = decompress(first, "zstd");
     if (plain.length !== payload.length) throw new Error("round-trip length");
+    const brotli = compress(payload, "brotli", 5);
+    const brotliPlain = decompress(brotli, "brotli");
+    if (brotliPlain.length !== payload.length) throw new Error("brotli round-trip length");
+    for (let i = 0; i < payload.length; i += 1) {
+      if (brotliPlain[i] !== payload[i]) throw new Error("brotli round-trip content mismatch");
+    }
     const zipA = create_archive({ "a.txt": new Uint8Array([97, 10]) }, "zip");
     const zipB = create_archive({ "a.txt": new Uint8Array([97, 10]) }, "zip");
     if (zipA.length !== zipB.length || zipA.some((b, i) => b !== zipB[i])) throw new Error("non-deterministic archive");

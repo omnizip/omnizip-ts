@@ -8,7 +8,7 @@ at install: the package ships a precompiled WebAssembly module.
 One package, one entry point: `omnizip`.
 
 - **Codecs** — `compress(data, codec="zstd", level?)` /
-  `decompress(data, codec="zstd", expectedSize?)` for 22 codecs (zstd,
+  `decompress(data, codec="zstd", expectedSize?)` for 23 codecs (zstd, brotli,
   xz/lzma, lzma-alone, lzip, bzip2, gzip, zlib/libdeflate, deflate,
   deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8, zpaq, glza, fsst, ricepp,
   blosc, flac)

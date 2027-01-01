@@ -89,7 +89,7 @@ assert.throws(() => extraction.extract(new TextEncoder().encode("not an archive"
 
 // codecs
 const payload = new Uint8Array(8192).map((_, i) => (i * 31) & 0xff);
-for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate", "ppmd7", "ppmd8"]) {
+for (const codec of ["zstd", "xz", "bzip2", "brotli", "gzip", "lz4", "snappy", "deflate", "ppmd7", "ppmd8"]) {
   const compressed = compress(payload, codec, undefined);
   assert.ok(compressed.length > 0, `${codec} compress empty`);
   assert.deepEqual(Buffer.from(decompress(compressed, codec, undefined)), Buffer.from(payload), codec);
@@ -120,7 +120,7 @@ assert.deepEqual(extracted, [
 
 // deterministic output: same input and level produce identical bytes
 const detPayload = new Uint8Array(4096).map((_, i) => (i * 17 + 9) & 0xff);
-for (const codec of ["zstd", "xz", "bzip2", "gzip", "lz4", "snappy", "deflate"]) {
+for (const codec of ["zstd", "xz", "bzip2", "brotli", "gzip", "lz4", "snappy", "deflate"]) {
   const first = compress(detPayload, codec, 6);
   const second = compress(detPayload, codec, 6);
   assert.deepEqual(first, second, `${codec} output changed between encodes`);

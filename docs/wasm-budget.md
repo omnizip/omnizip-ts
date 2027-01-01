@@ -74,15 +74,15 @@ weaken the step in CI.
 
 ## Feature-trimmed and SIMD builds
 
-The default artifact is already feature-trimmed relative to the full
-Rust engine: `omnizip-wasm/Cargo.toml` disables brotli (the upstream
-encoder/decoder calls `std::time::Instant::now()`, which traps on
-`wasm32-unknown-unknown`) and lists the exact enabled feature set:
-`archive_core`, `blosc`, `bzip2`, `cab`, `chm`, `codecs`, `cpio`,
-`deflate64`, `flac`, `fsst`, `glza`, `hlp`, `installshield`, `iso`,
-`kwaj`, `lit`, `oab`, `szdd`, `libdeflate`, `lz4`, `lzma`, `extraction`,
-`ole`, `ppmd`, `rar`, `ricepp`, `rpm`, `sevenzip`, `snappy`, `tar`,
-`xar`, `zip`, `zpaq`, `zstd`.
+The default artifact is feature-trimmed relative to the full Rust
+engine: `omnizip-wasm/Cargo.toml` lists the exact enabled feature set,
+including brotli now that codec timing uses the wasm-safe `Clock`
+abstraction:
+`archive_core`, `blosc`, `brotli`, `bzip2`, `cab`, `chm`, `codecs`,
+`cpio`, `deflate64`, `flac`, `fsst`, `glza`, `hlp`, `installshield`,
+`iso`, `kwaj`, `lit`, `oab`, `szdd`, `libdeflate`, `lz4`, `lzma`,
+`extraction`, `ole`, `ppmd`, `rar`, `ricepp`, `rpm`, `sevenzip`, `snappy`,
+`tar`, `xar`, `zip`, `zpaq`, `zstd`.
 
 ### SIMD128
 
