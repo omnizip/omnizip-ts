@@ -428,7 +428,10 @@ mod tests {
         let compressed = feed(&mut enc, &payload, 1_000);
         let mut dec = StreamDecoder::new_state("zstd", Some(payload.len() + 1)).expect("decoder");
         let _ = dec.push_inner(&compressed, false).expect("push");
-        let err = dec.finish_inner().err().expect("size mismatch must error");
+        let err = match dec.finish_inner() {
+            Ok(_) => panic!("size mismatch must error"),
+            Err(e) => e,
+        };
         assert!(format!("{err:?}").contains("size mismatch"), "{err:?}");
     }
 
