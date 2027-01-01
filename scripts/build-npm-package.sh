@@ -32,17 +32,29 @@ if ! command -v wasm-pack >/dev/null 2>&1; then
   exit 1
 fi
 
-rm -rf pkg
-mkdir -p pkg
+PROFILE="${OMNIZIP_WASM_PROFILE:-full}"
+if [ "$PROFILE" = "minimal" ]; then
+  OUT_DIR="pkg-minimal"
+  WASM_PACK_EXTRA=(--no-default-features --features minimal)
+else
+  OUT_DIR="pkg"
+  WASM_PACK_EXTRA=()
+fi
+rm -rf "$OUT_DIR"
+mkdir -p "$OUT_DIR"
 
-wasm-pack build omnizip-wasm --target web --out-dir ../pkg --release --no-pack
+if [ "${#WASM_PACK_EXTRA[@]}" -gt 0 ]; then
+  wasm-pack build omnizip-wasm --target web --out-dir "../$OUT_DIR" --release --no-pack -- "${WASM_PACK_EXTRA[@]}"
+else
+  wasm-pack build omnizip-wasm --target web --out-dir "../$OUT_DIR" --release --no-pack
+fi
 
 # wasm-pack drops a `*`-rule .gitignore in the output dir; npm treats it
 # as an ignore list and would ship an empty package. Remove it.
-rm -f pkg/.gitignore
+rm -f "$OUT_DIR/.gitignore"
 
-cp npm/index.js npm/index.d.ts npm/README.md pkg/
-cp LICENSE-MIT LICENSE-APACHE pkg/
+cp npm/index.js npm/index.d.ts npm/README.md "$OUT_DIR/"
+cp LICENSE-MIT LICENSE-APACHE "$OUT_DIR/"
 
 node - <<'NODE'
 const fs = require("fs");
@@ -88,5 +100,7 @@ const pkg = {
     "LICENSE-APACHE",
   ],
 };
-fs.writeFileSync("pkg/package.json", JSON.stringify(pkg, null, 2) + "\n");
+const outDir = process.env.OMNIZIP_WASM_PROFILE === "minimal" ? "pkg-minimal" : "pkg";
+if (outDir === "pkg-minimal") pkg.name = "omnizip-minimal";
+fs.writeFileSync(`${outDir}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
 NODE

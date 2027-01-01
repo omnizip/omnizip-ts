@@ -1,0 +1,7 @@
+{
+  "wasm_raw_bytes": 1900000,
+  "wasm_gzip_bytes": 750000,
+  "glue_js_raw_bytes": 150000,
+  "glue_js_gzip_bytes": 25000,
+  "package_bytes": 2200000
+}
