@@ -21,15 +21,23 @@ and before publishing in `.github/workflows/release.yml`.
 
 ## Measured baseline
 
-Measured on the existing `pkg/` build artifact present in the repository
-checkout when this check was added (package version 0.21.137; the source
-tree is newer, so CI measures the fresh build):
+CI run 53088476162 (0.21.164 full bundle with Brotli, and minimal bundle):
 
-| Artifact | Raw bytes | Gzip bytes (level 9) |
-|---|---:|---:|
-| `omnizip_wasm_bg.wasm` | 1,624,320 (1.62 MB) | 642,974 |
-| glue `omnizip_wasm.js` | 80,077 | 9,077 |
-| declared npm package files (`package.json` `files`) | 1,763,925 | — |
+| Artifact | Full raw bytes | Full gzip bytes | Minimal raw bytes | Minimal gzip bytes |
+|---|---:|---:|---:|---:|
+| `omnizip_wasm_bg.wasm` | 2,923,036 | 1,255,160 | 1,568,309 | 615,622 |
+| glue `omnizip_wasm.js` | 79,694 | 9,045 | 79,694 | 9,045 |
+| declared npm package files | 3,073,228 | — | 1,718,501 | — |
+
+The minimal bundle exports 14 codecs and omits the large optional codec
+families while keeping all archive formats. Full-bundle runtime probe
+from the same run (Node 24, 128 KiB payload): cold start 35.37 ms (import
+2.56 ms, init 9.18 ms, first operation 15.45 ms), RSS 87,416 KiB; zstd
+128 KiB was 283 B in 15.45 ms versus `node:zlib` zstd 279 B in 1.55 ms;
+gzip 128 KiB was 847 B in 2.37 ms versus Web `CompressionStream` gzip
+852 B in 26.66 ms. These timings are shared-runner directional values.
+The original 0.21.137 baseline before Brotli was 1,624,320 raw /
+642,974 gzip bytes.
 
 Runtime probe on Node 24.24.0, 128 KiB payload, fresh child process
 (median of samples): cold start (module import + wasm read + `initSync` +
