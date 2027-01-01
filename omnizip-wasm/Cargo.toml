@@ -18,7 +18,7 @@ js-sys = "0.3"
 # Trimmed feature set for wasm: everything except brotli (the upstream
 # encoder/decoder calls std::time::Instant::now(), which traps on
 # wasm32-unknown-unknown).
-omnizip = { version = "0.21.160", default-features = false, features =["archive_core", "blosc", "bzip2", "cab", "chm", "codecs", "cpio", "deflate64", "flac", "fsst", "glza", "hlp", "installshield", "iso", "kwaj", "lit", "oab", "szdd", "libdeflate", "lz4", "lzma", "extraction", "ole", "ppmd", "rar", "ricepp", "rpm", "sevenzip", "snappy", "tar", "xar", "zip", "zpaq", "zstd"] }
+omnizip = { version = "0.21.162", default-features = false, features =["archive_core", "blosc", "bzip2", "cab", "chm", "codecs", "cpio", "deflate64", "flac", "fsst", "glza", "hlp", "installshield", "iso", "kwaj", "lit", "oab", "szdd", "libdeflate", "lz4", "lzma", "extraction", "ole", "ppmd", "rar", "ricepp", "rpm", "sevenzip", "snappy", "tar", "xar", "zip", "zpaq", "zstd"] }
 
 [lints]
 workspace = true
