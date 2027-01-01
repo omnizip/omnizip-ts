@@ -184,11 +184,11 @@
       "version": "0.9.1"
     },
     {
-      "bom-ref": "pkg:cargo/omnizip@0.21.166",
+      "bom-ref": "pkg:cargo/omnizip@0.21.167",
       "name": "omnizip",
-      "purl": "pkg:cargo/omnizip@0.21.166",
+      "purl": "pkg:cargo/omnizip@0.21.167",
       "type": "library",
-      "version": "0.21.166"
+      "version": "0.21.167"
     },
     {
       "bom-ref": "pkg:cargo/pbkdf2@0.13.0",
@@ -319,11 +319,11 @@
   ],
   "metadata": {
     "component": {
-      "bom-ref": "pkg:npm/omnizip@0.21.166",
+      "bom-ref": "pkg:npm/omnizip@0.21.167",
       "name": "omnizip",
-      "purl": "pkg:npm/omnizip@0.21.166",
+      "purl": "pkg:npm/omnizip@0.21.167",
       "type": "application",
-      "version": "0.21.166"
+      "version": "0.21.167"
     },
     "properties": [
       {
@@ -332,10 +332,10 @@
       },
       {
         "name": "omnizip:engine-crate",
-        "value": "pkg:cargo/omnizip@0.21.166"
+        "value": "pkg:cargo/omnizip@0.21.167"
       }
     ],
-    "timestamp": "2027-01-01T05:12:29Z",
+    "timestamp": "2027-01-01T06:42:41Z",
     "tools": [
       {
         "name": "scripts/generate_sbom.py",
@@ -344,7 +344,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:2871104e-3250-58e6-aa3e-0ab905fb190a",
+  "serialNumber": "urn:uuid:7d4e1db2-ede3-58f2-a6cb-fc17b1e2be86",
   "specVersion": "1.5",
   "version": 1
 }
