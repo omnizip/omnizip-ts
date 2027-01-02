@@ -30,9 +30,9 @@ initSync({
 });
 
 const pkg = JSON.parse(readFileSync(new URL("../pkg/package.json", import.meta.url)));
-assert.equal(engineVersion(), "1.0.0");
+assert.equal(engineVersion(), "1.0.1");
 assert.equal(engineVersion(), pkg.engineVersion);
-assert.equal(pkg.version, "1.0.0");
+assert.equal(pkg.version, "1.0.1");
 
 // CAB
 const cabData = fixture("simple_none.cab");
