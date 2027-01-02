@@ -20,6 +20,7 @@ import {
   szdd_format,
   oab_decompress_full,
   extraction,
+  engineVersion,
 } from "../pkg/index.js";
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
@@ -27,6 +28,11 @@ const fixture = (name) => new Uint8Array(readFileSync(new URL(`../fixtures/${nam
 initSync({
   module: readFileSync(new URL("../pkg/omnizip_wasm_bg.wasm", import.meta.url)),
 });
+
+const pkg = JSON.parse(readFileSync(new URL("../pkg/package.json", import.meta.url)));
+assert.equal(engineVersion(), "1.0.0");
+assert.equal(engineVersion(), pkg.engineVersion);
+assert.equal(pkg.version, "1.0.0");
 
 // CAB
 const cabData = fixture("simple_none.cab");

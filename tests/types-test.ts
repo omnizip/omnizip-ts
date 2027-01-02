@@ -21,9 +21,12 @@ import init, {
   StreamDecoder,
   streaming_encoder_codecs,
   streaming_decoder_codecs,
+  engineVersion,
   type ExtractedFile,
   type StreamOptions,
 } from "../pkg/index.js";
+
+const engine: string = engineVersion();
 
 const packed: Uint8Array = compress(new Uint8Array([1, 2, 3]), "zstd", 3);
 const plain: Uint8Array = decompress(packed, "zstd", undefined);
@@ -102,6 +105,7 @@ const encoderCodecs: string[] = streaming_encoder_codecs();
 const decoderCodecs: string[] = streaming_decoder_codecs();
 
 void init;
+void engine;
 void initSync;
 void plain;
 void format;

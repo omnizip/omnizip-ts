@@ -13,6 +13,12 @@ use omnizip::codecs::{Codec, CompressionLevel};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
+/// The pure-Rust engine version bundled by this WebAssembly module.
+#[wasm_bindgen(js_name = engineVersion)]
+pub fn engine_version() -> String {
+    omnizip::version().to_string()
+}
+
 fn codec_names() -> Vec<&'static str> {
     let mut names = vec![
         "bzip2",
