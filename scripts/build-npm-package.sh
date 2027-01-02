@@ -61,9 +61,13 @@ const fs = require("fs");
 const version = fs
   .readFileSync("Cargo.toml", "utf8")
   .match(/\[workspace\.package\][\s\S]*?version = "([^"]+)"/)[1];
+const engineVersion = fs
+  .readFileSync("omnizip-wasm/Cargo.toml", "utf8")
+  .match(/^omnizip\s*=\s*\{\s*version\s*=\s*"([^"]+)"/m)[1];
 const pkg = {
   name: "omnizip",
   version,
+  engineVersion,
   description:
     "Omnizip — codecs, archive formats (including zip/tar/7z/rar/iso/xar/rpm/ole, CAB/CHM/HLP/LIT/KWAJ/SZDD/OAB/InstallShield), and recursive archive extraction, compiled to WebAssembly",
   license: "MIT OR Apache-2.0",
